@@ -548,6 +548,8 @@ export class CombatSystem {
             this.scene.logMessage(`${who.toUpperCase()} is hit for ${amount} DMG!`);
             this.scene.playSound('hit');
 
+            const targetTotal = char.hand.length + char.board.length;
+
             // Set state to discard
             this.scene.phase = 'discard';
             this.scene.enablePlayerControls(false);
@@ -557,10 +559,27 @@ export class CombatSystem {
                 this.scene.promptDiscardSelection();
             } else {
                 if (this.scene.mode === 'online') {
-                    this.scene.phase = 'discard_request';
-                    this.scene.discardTargetCount = amount;
-                    this.scene.syncToFirebase('discard_request');
-                    this.scene.logMessage('Waiting for opponent to discard...');
+                    // If the hit is lethal (or target already has 0 cards), resolve immediately
+                    // instead of sending a discard_request to an opponent with no choices left.
+                    if (targetTotal <= amount) {
+                        this.scene.logMessage(`${who.toUpperCase()} is out of cards!`);
+                        while (char.hand.length > 0) this.scene.sharedDiscard.push(char.hand.pop());
+                        while (char.board.length > 0) this.scene.sharedDiscard.push(char.board.pop());
+                        this.scene.updatePlayerHandDisplay(who);
+                        this.scene.updatePlayerBoardDisplay(who);
+                        this.scene.updatePlayerLifeDisplay(who);
+                        this.scene.updateDeckDiscardDisplay();
+                        this.scene.checkDefeatCondition(who);
+                        this.scene.time.delayedCall(900, () => {
+                            this.scene.checkTurnContinuation();
+                        });
+                    } else {
+                        this.scene.phase = 'discard_request';
+                        this.scene.discardTargetCount = amount;
+                        this.scene.discardTargetPlayer = who;
+                        this.scene.onlineManager.syncToFirebase('discard_request');
+                        this.scene.logMessage('Waiting for opponent to discard...');
+                    }
                 } else if (this.scene.mode === 'ai_contest') {
                     this.scene.contestAiAgent.runAIDiscardAutomation(who, amount);
                 } else {

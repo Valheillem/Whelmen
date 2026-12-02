@@ -1,15 +1,15 @@
 import { ELEMENT_COLORS, ELEMENT_HEX, isWeakenedByCycle } from '../data/ElementConstants.js';
 import { getSpellFromCombo, findSpellInMessage, SPELLS } from '../data/SpellCatalog.js';
 import { AudioSynthHelper } from '../audio/AudioSynthHelper.js';
-import { SpellEffectsPlayer } from '../effects/SpellEffectsPlayer.js?v=1.2.66';
-import { SynergySystem } from '../systems/SynergySystem.js?v=1.2.67';
-import { CombatSystem } from '../systems/CombatSystem.js';
+import { SpellEffectsPlayer } from '../effects/SpellEffectsPlayer.js?v=1.2.68';
+import { SynergySystem } from '../systems/SynergySystem.js?v=1.2.68';
+import { CombatSystem } from '../systems/CombatSystem.js?v=1.2.68';
 import { AIAgent } from '../systems/AIAgent.js';
 import { ContestAIAgent } from '../systems/ContestAIAgent.js';
-import { DuelHistory } from '../ui/DuelHistory.js?v=1.2.66';
-import { GameOverScreen } from '../ui/GameOverScreen.js?v=1.2.66';
-import { SandboxDashboard } from '../ui/SandboxDashboard.js?v=1.2.66';
-import { OnlineManager } from '../online/OnlineManager.js';
+import { DuelHistory } from '../ui/DuelHistory.js?v=1.2.68';
+import { GameOverScreen } from '../ui/GameOverScreen.js?v=1.2.68';
+import { SandboxDashboard } from '../ui/SandboxDashboard.js?v=1.2.68';
+import { OnlineManager } from '../online/OnlineManager.js?v=1.2.68';
 
 export class Game extends Phaser.Scene {
     constructor() {
@@ -29,6 +29,7 @@ export class Game extends Phaser.Scene {
         this.lobbyPlayers = data?.players || null;
         this.firebaseUnsub = null;
         this.isOnlineInitialized = false;
+        this.gameOverShown = false;
         
         // Setup Player IDs
         if (this.mode === 'online' && this.lobbyPlayers) {
@@ -731,11 +732,14 @@ export class Game extends Phaser.Scene {
         if (alivePlayers.length <= 1) {
             this.phase = 'gameover';
             this.enablePlayerControls(false);
-            if (alivePlayers.length === 1) {
-                const winner = alivePlayers[0];
-                this.gameOverScreen.showGameOver(winner === (this.getLocalPlayerId()) ? 'VICTORY' : 'DEFEAT');
-            } else {
-                this.gameOverScreen.showGameOver('DEFEAT'); // Draw/All dead
+            if (!this.gameOverShown) {
+                this.gameOverShown = true;
+                if (alivePlayers.length === 1) {
+                    const winner = alivePlayers[0];
+                    this.gameOverScreen.showGameOver(winner === (this.getLocalPlayerId()) ? 'VICTORY' : 'DEFEAT');
+                } else {
+                    this.gameOverScreen.showGameOver('DEFEAT'); // Draw/All dead
+                }
             }
             if (this.mode === 'online') {
                 this.onlineManager.syncToFirebase('gameover');
@@ -2450,8 +2454,11 @@ export class Game extends Phaser.Scene {
 
                 // Status hooks for mana play
                 if (this.player.status.manaPlayDamage > 0) {
-                    this.forceDiscardRandom('ai', 3);
-                    this.duelHistory.logMessage(`Player's mana play deals 3 damage to AI!`);
+                    const oppTarget = this.playerIds.find(id => id !== localId && (this.players[id].hand.length + this.players[id].board.length) > 0);
+                    if (oppTarget) {
+                        this.forceDiscardRandom(oppTarget, 3);
+                        this.duelHistory.logMessage(`Player's mana play deals 3 damage to ${oppTarget.toUpperCase()}!`);
+                    }
                 }
                 // C7 Surge fix: check if opponent's oppManaPlayDamage is active (opponent played Surge)
                 const localId2 = this.getLocalPlayerId();
@@ -2633,15 +2640,18 @@ export class Game extends Phaser.Scene {
 
         if (this.phase === 'reaction' || this.phase === 'reaction_request_active') {
             // Defender casting reaction
+            const localId = this.getLocalPlayerId();
             this.selectedBoardMana.sort((a,b) => b-a);
             this.selectedBoardMana.forEach(idx => {
                 const consumed = this.player.board.splice(idx, 1)[0];
-                this.animateCardMovement(consumed, 'board', 'discard', 'player');
+                this.animateCardMovement(consumed, 'board', 'discard', localId);
                 this.sharedDiscard.push(consumed);
             });
-            this.updatePlayerBoardDisplay(this.getLocalPlayerId());
+            this.selectedBoardMana = [];
+            this.updatePlayerBoardDisplay(localId);
             this.updateDeckDiscardDisplay();
-            this.updatePlayerLifeDisplay(this.getLocalPlayerId());
+            this.updatePlayerLifeDisplay(localId);
+            this.updateComboPreview();
 
             if (this.phase === 'reaction_request_active') {
                 this.phase = 'reaction_response';
@@ -3192,100 +3202,40 @@ export class Game extends Phaser.Scene {
     }
 
     applyDamage(who, amount, bypassShield = false) {
-        const char = this.players[who];
-        
-        // Shield absorption (Lava Surge bypasses shields entirely)
-        if (bypassShield) {
-            this.duelHistory.logMessage(`Lava Surge bypasses ${who.toUpperCase()}'s shield!`);
-        } else if (char.shield > 0) {
-            if (char.shield >= amount) {
-                char.shield -= amount;
-                this.duelHistory.logMessage(`${who.toUpperCase()}'s shield absorbed all ${amount} DMG!`);
-                amount = 0;
-            } else {
-                amount -= char.shield;
-                this.duelHistory.logMessage(`${who.toUpperCase()}'s shield absorbed ${char.shield} DMG. ${amount} DMG passes through!`);
-                char.shield = 0;
-            }
-            this.updateShieldDisplay(who);
-        }
-
-        // C15: temporaryShield flag — reserved for future spells that grant a one-shot shield.
-        // No current spell sets this flag; the old `shield > 90` guard it replaced was dead code
-        // (max shield from any spell is 8). To use: set `char.temporaryShield = true` when
-        // granting the shield so it is cleared here after absorbing its first hit.
-        if (char.temporaryShield) {
-            char.shield = 0;
-            char.temporaryShield = false;
-        }
-        this.updateShieldDisplay(who);
-
-
-        if (amount > 0) {
-            this.duelHistory.logMessage(`${who.toUpperCase()} is hit for ${amount} DMG!`);
-            this.playSound('hit');
-
-            // Set state to discard
-            this.phase = 'discard';
-            this.enablePlayerControls(false);
-
-            if (who === this.getLocalPlayerId()) {
-                this.cardsToDiscardCount = amount;
-                this.promptDiscardSelection();
-            } else {
-                if (this.mode === 'online') {
-                    this.phase = 'discard_request';
-                    this.discardTargetCount = amount;
-                    this.onlineManager.syncToFirebase('discard_request');
-                    this.duelHistory.logMessage('Waiting for opponent to discard...');
-                } else {
-                    // AI automatically discards
-                    if (this.mode === 'ai_contest') {
-                        this.contestAiAgent.runAIDiscardAutomation(who, amount);
-                    } else {
-                        this.aiAgent.runAIDiscardAutomation(amount);
-                    }
-                }
-            }
-        } else {
-            // Attack completed without card losses
-            this.time.delayedCall(800, () => {
-                if (this.pendingExtraAction) {
-                    this.pendingExtraAction = false;
-                    this.manaPlacedThisTurn = false; this.spellCastThisTurn = false;
-                    this.duelHistory.logMessage(`${this.turn.toUpperCase()} gets another action!`);
-                    if (this.turn === this.getLocalPlayerId()) {
-                        this.phase = 'action';
-                        this.enablePlayerControls(true);
-                    } else {
-                        this.aiAgent.runAITurn();
-                    }
-                } else {
-                    this.checkTurnContinuation();
-                }
-            });
-        }
+        return this.combat.applyDamage(who, amount, bypassShield);
     }
 
     // --- PLAYER MANUAL DISCARD HANDLING ---
     promptDiscardSelection() {
-        // Double check if player has enough cards left to discard
+        const localId = this.getLocalPlayerId();
         const total = this.player.hand.length + this.player.board.length;
         if (total === 0 || total <= this.cardsToDiscardCount) {
-            this.duelHistory.logMessage("Player is out of cards!");
-            this.player.hand = [];
-            this.player.board = [];
-            this.updatePlayerHandDisplay(this.getLocalPlayerId());
-            this.updatePlayerBoardDisplay(this.getLocalPlayerId());
-            this.updatePlayerLifeDisplay(this.getLocalPlayerId());
-            this.checkDefeatCondition('player');
-            this.time.delayedCall(1200, () => {
-                this.checkTurnContinuation();
-            });
+            this.duelHistory.logMessage(`${localId.toUpperCase()} is out of cards!`);
+            while (this.player.hand.length > 0) this.sharedDiscard.push(this.player.hand.pop());
+            while (this.player.board.length > 0) this.sharedDiscard.push(this.player.board.pop());
+            this.selectedBoardMana = [];
+            this.cardsToDiscardCount = 0;
+            if (this.discardPromptText) this.discardPromptText.setVisible(false);
+            this.updatePlayerHandDisplay(localId);
+            this.updatePlayerBoardDisplay(localId);
+            this.updatePlayerLifeDisplay(localId);
+            this.updateDeckDiscardDisplay();
+            this.updateComboPreview();
+            this.checkDefeatCondition(localId);
+
+            if (this.phase === 'discard_request_active') {
+                this.phase = 'discard_response';
+                this.enablePlayerControls(false);
+                this.onlineManager.syncToFirebase('discard_response');
+            } else {
+                this.time.delayedCall(1200, () => {
+                    this.checkTurnContinuation();
+                });
+            }
             return;
         }
 
-        this.discardPromptText.setText(`DAMAGE! CHOOSE & DISCARD ${this.cardsToDiscardCount} CARD(S)FROM HAND OR BOARD MANA`);
+        this.discardPromptText.setText(`DAMAGE! CHOOSE & DISCARD ${this.cardsToDiscardCount} CARD(S) FROM HAND OR BOARD MANA`);
         this.discardPromptText.setVisible(true);
     }
 
@@ -3365,6 +3315,19 @@ export class Game extends Phaser.Scene {
 
 
     checkTurnContinuation() {
+        if (this.phase === 'gameover') return;
+
+        // If 1 or fewer players remain alive (outside test sandbox), resolve Game Over immediately
+        if (this.mode !== 'test') {
+            const alivePlayers = this.playerIds.filter(pid =>
+                this.players[pid].hand.length > 0 || this.players[pid].board.length > 0
+            );
+            if (alivePlayers.length <= 1) {
+                this.endTurn();
+                return;
+            }
+        }
+
         if (this.turn === this.getLocalPlayerId() && (!this.manaPlacedThisTurn || !this.spellCastThisTurn)) {
             this.phase = 'action';
             this.enablePlayerControls(true);
@@ -3823,7 +3786,7 @@ export class Game extends Phaser.Scene {
             
             // Map who parameter ('player' / 'ai') to a pid
             let pid = player;
-            if (player === this.getLocalPlayerId()) {
+            if (player === 'player' || player === this.getLocalPlayerId()) {
                 pid = this.getLocalPlayerId();
             } else if (player === 'ai') {
                 pid = this.playerIds.find(p => p !== (this.getLocalPlayerId())) || this.playerIds[1];

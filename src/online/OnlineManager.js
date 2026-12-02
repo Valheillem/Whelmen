@@ -41,6 +41,8 @@ export class OnlineManager {
             reactionSource: this.scene.reactionSource || null,
             reactionCaster: this.scene.reactionCaster || null,
             discardTargetCount: this.scene.discardTargetCount || 0,
+            discardTargetPlayer: this.scene.discardTargetPlayer || null,
+            round: this.scene.round || 1,
             seq: Date.now(),
             playersData: {}
         };
@@ -125,9 +127,15 @@ export class OnlineManager {
         this.scene.sharedDeck = state.deck ? state.deck.slice() : [];
         this.scene.sharedDiscard = state.discard ? state.discard.slice() : [];
 
-        // Update cycle
+        // Update cycle and round
         this.scene.cycleIndex = state.cycleIndex || 0;
         this.scene.firstCycleIndex = state.firstCycleIndex || 1;
+        if (state.round && state.round !== this.scene.round) {
+            this.scene.round = state.round;
+            if (this.scene.cycleRoundText) {
+                this.scene.cycleRoundText.setText(this.scene.toRoman(this.scene.round));
+            }
+        }
 
         // Load all players
         if (state.playersData) {
@@ -162,12 +170,25 @@ export class OnlineManager {
         // Handle game over
         if (state.phase === 'gameover') {
             this.scene.phase = 'gameover';
+            this.scene.enablePlayerControls(false);
+            if (!this.scene.gameOverShown) {
+                this.scene.gameOverShown = true;
+                const localId = this.scene.getLocalPlayerId();
+                const alivePlayers = this.scene.playerIds.filter(pid =>
+                    this.scene.players[pid].hand.length > 0 || this.scene.players[pid].board.length > 0
+                );
+                const outcome = (alivePlayers.length === 1 && alivePlayers[0] === localId) ? 'VICTORY' : 'DEFEAT';
+                this.scene.gameOverScreen.showGameOver(outcome);
+            }
             return;
         }
 
+        const localId = this.scene.getLocalPlayerId();
+
         // Handle Request/Response phases FIRST
-        if (state.phase === 'reaction_request' && !isMyTurn) {
-            // We are the guest and need to react
+        const isReactionTarget = state.reactionCaster ? (state.reactionCaster === localId) : !isMyTurn;
+        if (state.phase === 'reaction_request' && isReactionTarget) {
+            // We are the defender and need to react
             this.scene.reactionTargetSpell = state.reactionTargetSpell;
             this.scene.reactionSource = state.reactionSource;
             this.scene.reactionCaster = state.reactionCaster;
@@ -181,14 +202,15 @@ export class OnlineManager {
         }
 
         if (state.phase === 'reaction_response' && isMyTurn) {
-            // We are the host and the guest responded
+            // We are the active attacker and the defender responded
             this.scene.phase = 'action'; // Reset phase internally
             const responseSpell = state.reactionResponseSpell || null;
             this.scene.combat.resolveDefendingReaction(responseSpell);
             return;
         }
 
-        if (state.phase === 'discard_request' && !isMyTurn) {
+        const isDiscardTarget = state.discardTargetPlayer ? (state.discardTargetPlayer === localId) : !isMyTurn;
+        if (state.phase === 'discard_request' && isDiscardTarget) {
             this.scene.cardsToDiscardCount = state.discardTargetCount;
             this.scene.phase = 'discard_request_active';
             this.scene.promptDiscardSelection();
@@ -197,8 +219,16 @@ export class OnlineManager {
 
         if (state.phase === 'discard_response' && isMyTurn) {
             this.scene.phase = 'action';
-            // Complete the attack process
+            this.scene.discardTargetPlayer = null;
+            // Complete the attack process (check defeat first!)
             this.scene.time.delayedCall(600, () => {
+                const alivePlayers = this.scene.playerIds.filter(pid =>
+                    this.scene.players[pid].hand.length > 0 || this.scene.players[pid].board.length > 0
+                );
+                if (alivePlayers.length <= 1) {
+                    this.scene.endTurn();
+                    return;
+                }
                 if (this.scene.pendingExtraAction) {
                     this.scene.pendingExtraAction = false;
                     this.scene.manaPlacedThisTurn = false; this.scene.spellCastThisTurn = false;
