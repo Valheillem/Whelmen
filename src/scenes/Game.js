@@ -90,10 +90,15 @@ export class Game extends Phaser.Scene {
             { key: 'ground_hit', w: 1200, h: 800, f: 8 },
             { key: 'leaf_shield', w: 720, h: 720, f: 16 },
             // Unified hand-inked arcane cel-shaded spell VFX (4x2 grids, 512x512 frames)
-            { key: 'vfx_spark',  path: 'assets/spritesheets/vfx/vfx_spark.png',  w: 512, h: 512, f: 8, fps: 12 },
-            { key: 'vfx_shell',  path: 'assets/spritesheets/vfx/vfx_shell.png',  w: 512, h: 512, f: 8, fps: 12 },
-            { key: 'vfx_stream', path: 'assets/spritesheets/vfx/vfx_stream.png', w: 512, h: 512, f: 8, fps: 12 },
-            { key: 'vfx_breeze', path: 'assets/spritesheets/vfx/vfx_breeze.png', w: 512, h: 512, f: 8, fps: 12 }
+            { key: 'vfx_spark',    path: 'assets/spritesheets/vfx/vfx_spark.png',    w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_shell',    path: 'assets/spritesheets/vfx/vfx_shell.png',    w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_stream',   path: 'assets/spritesheets/vfx/vfx_stream.png',   w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_breeze',   path: 'assets/spritesheets/vfx/vfx_breeze.png',   w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_blast',    path: 'assets/spritesheets/vfx/vfx_blast.png',    w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_carapace', path: 'assets/spritesheets/vfx/vfx_carapace.png', w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_splash',   path: 'assets/spritesheets/vfx/vfx_splash.png',   w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_gust',     path: 'assets/spritesheets/vfx/vfx_gust.png',     w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_typhoon',  path: 'assets/spritesheets/vfx/vfx_typhoon.png',  w: 512, h: 512, f: 8, fps: 12 }
         ];
         
         this.spriteMeta.forEach(meta => {

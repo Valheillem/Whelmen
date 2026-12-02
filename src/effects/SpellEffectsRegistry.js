@@ -22,26 +22,22 @@ export const SPELL_EFFECTS = {
     },
     'Blast': {
         castAnim: { type: 'pulse', scale: 1.2, duration: 200 },
-        projectile: { animKey: 'anim_fire_spell', size: 80, speed: 500, shape: 'sprite', flipX: true },
-        impact: { animKey: 'anim_explosion_3', screenShake: { intensity: 3, duration: 150 }, flash: 0xff4400 },
+        impact: { animKey: 'anim_vfx_blast', repeat: 0, size: 340, screenShake: { intensity: 3, duration: 150 }, flash: 0xff4400 },
         sound: { type: 'fire' }
     },
     'Carapace': {
         castAnim: { type: 'pulse', scale: 1.2, duration: 200 },
-        impact: [
-            { animKey: 'anim_earth_shield', repeat: 0, size: 250 },
-            { animKey: 'anim_earth_fissure', size: 200 }
-        ],
-        sound: { type: 'earth' }
+        impact: { animKey: 'anim_vfx_carapace', repeat: 0, size: 340 },
+        sound: { type: 'shield' }
     },
     'Gust': {
         castAnim: { type: 'pulse', scale: 1.2, duration: 200 },
-        projectile: { animKey: 'anim_wind_spell', size: 128, speed: 600, shape: 'sprite', flipX: true },
+        impact: { animKey: 'anim_vfx_gust', repeat: 0, size: 320 },
         sound: { type: 'air' }
     },
     'Splash': {
         castAnim: { type: 'pulse', scale: 1.2, duration: 200 },
-        impact: { animKey: 'anim_water6', targetOverride: 'center', size: 300, offsetX: -30, offsetY: -60 },
+        impact: { animKey: 'anim_vfx_splash', repeat: 0, size: 340 },
         sound: { type: 'water' }
     },
     'Ignition': {
@@ -72,7 +68,7 @@ export const SPELL_EFFECTS = {
     },
     'Typhoon': {
         castAnim: { type: 'pulse', scale: 1.2, duration: 200 },
-        impact: { animKey: 'anim_typhoon', targetOverride: 'center', size: 450, growAndShrink: true, duration: 3000, repeat: -1 },
+        impact: { animKey: 'anim_vfx_typhoon', targetOverride: 'center', repeat: 0, size: 420 },
         sound: { type: 'air' }
     },
     'Enrich': {
