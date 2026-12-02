@@ -1,6 +1,6 @@
-import { Start } from './scenes/Start.js?v=1.2.63';
-import { Lobby } from './scenes/Lobby.js?v=1.2.63';
-import { Game } from './scenes/Game.js?v=1.2.63';
+import { Start } from './scenes/Start.js?v=1.2.65';
+import { Lobby } from './scenes/Lobby.js?v=1.2.65';
+import { Game } from './scenes/Game.js?v=1.2.65';
 
 const config = {
     type: Phaser.AUTO,

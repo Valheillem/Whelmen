@@ -1,14 +1,14 @@
 import { ELEMENT_COLORS, ELEMENT_HEX, isWeakenedByCycle } from '../data/ElementConstants.js';
 import { getSpellFromCombo, findSpellInMessage, SPELLS } from '../data/SpellCatalog.js';
 import { AudioSynthHelper } from '../audio/AudioSynthHelper.js';
-import { SpellEffectsPlayer } from '../effects/SpellEffectsPlayer.js';
+import { SpellEffectsPlayer } from '../effects/SpellEffectsPlayer.js?v=1.2.64';
 import { SynergySystem } from '../systems/SynergySystem.js';
 import { CombatSystem } from '../systems/CombatSystem.js';
 import { AIAgent } from '../systems/AIAgent.js';
 import { ContestAIAgent } from '../systems/ContestAIAgent.js';
 import { DuelHistory } from '../ui/DuelHistory.js';
 import { GameOverScreen } from '../ui/GameOverScreen.js';
-import { SandboxDashboard } from '../ui/SandboxDashboard.js';
+import { SandboxDashboard } from '../ui/SandboxDashboard.js?v=1.2.64';
 import { OnlineManager } from '../online/OnlineManager.js';
 
 export class Game extends Phaser.Scene {
@@ -71,34 +71,25 @@ export class Game extends Phaser.Scene {
         // Preload Audio SFX
         this.load.audio('magic_spell_fire_01', 'assets/SFX/magic_spell_fire_01.wav');
 
-        // Preload Spell Effects Spritesheets (cleared — new assets will be added individually)
+        // Preload Spell Effects Spritesheets
         this.spriteMeta = [
-            { key: 'fire_arrow', w: 600, h: 320, f: 8 },
-            { key: 'explosion_3', w: 496, h: 496, f: 8 },
-            { key: 'earth_shield', w: 720, h: 720, f: 8 },
-            { key: 'water1', w: 320, h: 180, f: 48 },
-            { key: 'slash_2', w: 496, h: 496, f: 5 },
-            { key: 'fire_spell', w: 640, h: 360, f: 8 },
-            { key: 'earth_fissure', w: 800, h: 480, f: 8 },
-            { key: 'wind_spell', w: 640, h: 360, f: 12 },
-            { key: 'water6', w: 450, h: 300, f: 12 },
+            // Remaining legacy prototype sheets (to be replaced in Batches 2-5)
             { key: 'flame', w: 640, h: 640, f: 12 },
             { key: 'magic2', w: 496, h: 496, f: 6 },
             { key: 'slash_7', w: 496, h: 496, f: 10 },
             { key: 'water_shield', w: 720, h: 720, f: 8 },
-            { key: 'typhoon', w: 800, h: 800, f: 12 },
             { key: 'ground_hit', w: 1200, h: 800, f: 8 },
             { key: 'leaf_shield', w: 720, h: 720, f: 16 },
             // Unified hand-inked arcane cel-shaded spell VFX (4x2 grids, 512x512 frames)
-            { key: 'vfx_spark',    path: 'assets/spritesheets/vfx/vfx_spark.png',    w: 512, h: 512, f: 8, fps: 12 },
-            { key: 'vfx_shell',    path: 'assets/spritesheets/vfx/vfx_shell.png',    w: 512, h: 512, f: 8, fps: 12 },
-            { key: 'vfx_stream',   path: 'assets/spritesheets/vfx/vfx_stream.png',   w: 512, h: 512, f: 8, fps: 12 },
-            { key: 'vfx_breeze',   path: 'assets/spritesheets/vfx/vfx_breeze.png',   w: 512, h: 512, f: 8, fps: 12 },
-            { key: 'vfx_blast',    path: 'assets/spritesheets/vfx/vfx_blast.png',    w: 512, h: 512, f: 8, fps: 12 },
-            { key: 'vfx_carapace', path: 'assets/spritesheets/vfx/vfx_carapace.png', w: 512, h: 512, f: 8, fps: 12 },
-            { key: 'vfx_splash',   path: 'assets/spritesheets/vfx/vfx_splash.png',   w: 512, h: 512, f: 8, fps: 12 },
-            { key: 'vfx_gust',     path: 'assets/spritesheets/vfx/vfx_gust.png',     w: 512, h: 512, f: 8, fps: 12 },
-            { key: 'vfx_typhoon',  path: 'assets/spritesheets/vfx/vfx_typhoon.png',  w: 512, h: 512, f: 8, fps: 12 }
+            { key: 'vfx_spark',    path: 'assets/spritesheets/vfx/vfx_spark.png?v=1.2.64',    w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_shell',    path: 'assets/spritesheets/vfx/vfx_shell.png?v=1.2.64',    w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_stream',   path: 'assets/spritesheets/vfx/vfx_stream.png?v=1.2.64',   w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_breeze',   path: 'assets/spritesheets/vfx/vfx_breeze.png?v=1.2.64',   w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_blast',    path: 'assets/spritesheets/vfx/vfx_blast.png?v=1.2.64',    w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_carapace', path: 'assets/spritesheets/vfx/vfx_carapace.png?v=1.2.64', w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_splash',   path: 'assets/spritesheets/vfx/vfx_splash.png?v=1.2.64',   w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_gust',     path: 'assets/spritesheets/vfx/vfx_gust.png?v=1.2.64',     w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_typhoon',  path: 'assets/spritesheets/vfx/vfx_typhoon.png?v=1.2.64',  w: 512, h: 512, f: 8, fps: 12 }
         ];
         
         this.spriteMeta.forEach(meta => {
@@ -218,6 +209,23 @@ export class Game extends Phaser.Scene {
             ctx.strokeStyle = '#bf8cff'; ctx.lineWidth = 3; ctx.strokeRect(4, 4, cardWidth - 8, cardHeight - 8);
             let img = this.textures.get('icon_air').getSourceImage();
             ctx.drawImage(img, cardWidth/2 - 40, cardHeight/2 - 40, 80, 80);
+        });
+
+        // Pre-baked Overwhelmed warning aura texture (replaces expensive per-card postFX.addGlow shaders)
+        const glowPad = 24;
+        this.createCardCanvas('card_overwhelm_glow', cardWidth + glowPad * 2, cardHeight + glowPad * 2, (ctx) => {
+            ctx.save();
+            ctx.shadowColor = '#4aa5ff';
+            ctx.shadowBlur = 20;
+            ctx.strokeStyle = 'rgba(74, 165, 255, 0.95)';
+            ctx.lineWidth = 6;
+            // Two soft shadow passes for rich outer radiance
+            ctx.strokeRect(glowPad, glowPad, cardWidth, cardHeight);
+            ctx.shadowBlur = 12;
+            ctx.strokeStyle = 'rgba(136, 204, 255, 0.95)';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(glowPad, glowPad, cardWidth, cardHeight);
+            ctx.restore();
         });
 
         const w = this.scale.width;
@@ -1623,11 +1631,16 @@ export class Game extends Phaser.Scene {
         const pos = this.getPlayerPositionIndex(pid);
         const pGroup = this.playerGroups[pid];
         
+        if (pGroup.overwhelmTween) {
+            pGroup.overwhelmTween.stop();
+            pGroup.overwhelmTween = null;
+        }
         if (pGroup.handGroup) {
             pGroup.handGroup.destroy(true);
         }
 
         pGroup.handGroup = this.add.group();
+        const overwhelmGlowSprites = [];
         const startX = 60;
         const spaceX = pos === 0 ? 55 : 40;
 
@@ -1666,25 +1679,26 @@ export class Game extends Phaser.Scene {
             const tex = isLocal ? `card_${el}` : 'card_back';
             const scaleAmt = isLocal ? 0.8 : 0.55;
 
-            const cardObj = this.add.image(x, y, tex).setScale(scaleAmt).setAngle(angle);
-
-            // Warning glow if at risk of being Overwhelmed
+            // Lightweight pre-baked blue aura behind card when at risk of being Overwhelmed
+            let glowObj = null;
             if (char.consecutiveDiscards === 1) {
-                const glow = cardObj.postFX.addGlow(0x4aa5ff, 4, 0, false, 0.1, 24);
-                this.tweens.add({
-                    targets: glow,
-                    outerStrength: 8,
-                    yoyo: true,
-                    repeat: -1,
-                    duration: 800
-                });
+                glowObj = this.add.image(x, y, 'card_overwhelm_glow')
+                    .setScale(scaleAmt)
+                    .setAngle(angle)
+                    .setAlpha(0.45);
+                pGroup.zone.add(glowObj);
+                pGroup.handGroup.add(glowObj);
+                overwhelmGlowSprites.push(glowObj);
             }
+
+            const cardObj = this.add.image(x, y, tex).setScale(scaleAmt).setAngle(angle);
 
             if (isLocal) {
                 cardObj.setInteractive({ useHandCursor: true, draggable: true });
                 const incoming = this.playerIncomingHandCards || 0;
                 if (index >= char.hand.length - incoming) {
                     cardObj.setAlpha(0);
+                    if (glowObj) glowObj.setVisible(false);
                 }
 
                 cardObj.on('pointerdown', () => {
@@ -1702,6 +1716,10 @@ export class Game extends Phaser.Scene {
                         cardObj.setData('origDepth', cardObj.depth);
                         cardObj.setDepth(100);
                         cardObj.setAngle(0);
+                        if (glowObj) {
+                            glowObj.setDepth(99);
+                            glowObj.setAngle(0);
+                        }
                     }
                 });
 
@@ -1709,6 +1727,10 @@ export class Game extends Phaser.Scene {
                     if (cardObj.getData('isDragging')) {
                         cardObj.x = dragX;
                         cardObj.y = dragY;
+                        if (glowObj) {
+                            glowObj.x = dragX;
+                            glowObj.y = dragY;
+                        }
                     }
                 });
 
@@ -1727,8 +1749,9 @@ export class Game extends Phaser.Scene {
                             this.playHandCardToBoard(index);
                         } else {
                             cardObj.setDepth(cardObj.getData('origDepth'));
+                            if (glowObj) glowObj.setDepth(cardObj.getData('origDepth'));
                             this.tweens.add({
-                                targets: cardObj,
+                                targets: glowObj ? [cardObj, glowObj] : cardObj,
                                 x: cardObj.getData('origX'),
                                 y: cardObj.getData('origY'),
                                 angle: cardObj.getData('origAngle'),
@@ -1745,7 +1768,7 @@ export class Game extends Phaser.Scene {
                     if (cardObj.getData('isDragging')) return;
                     this.playSound('click');
                     this.tweens.add({
-                        targets: cardObj,
+                        targets: glowObj ? [cardObj, glowObj] : cardObj,
                         y: y - 30,
                         scaleX: 0.88,
                         scaleY: 0.88,
@@ -1757,7 +1780,7 @@ export class Game extends Phaser.Scene {
                 cardObj.on('pointerout', () => {
                     if (cardObj.getData('isDragging')) return;
                     this.tweens.add({
-                        targets: cardObj,
+                        targets: glowObj ? [cardObj, glowObj] : cardObj,
                         y: y,
                         scaleX: 0.8,
                         scaleY: 0.8,
@@ -1770,6 +1793,17 @@ export class Game extends Phaser.Scene {
             pGroup.zone.add(cardObj);
             pGroup.handGroup.add(cardObj);
         });
+
+        if (overwhelmGlowSprites.length > 0) {
+            pGroup.overwhelmTween = this.tweens.add({
+                targets: overwhelmGlowSprites,
+                alpha: 1,
+                yoyo: true,
+                repeat: -1,
+                duration: 800,
+                ease: 'Sine.easeInOut'
+            });
+        }
     }
 
 
@@ -2337,7 +2371,7 @@ export class Game extends Phaser.Scene {
             this.duelHistory.logMessage(`${localPlayer.toUpperCase()} casts: ${spell.name}!`);
             const w = this.scale.width;
             const h = this.scale.height;
-            this.spellEffects.playSelfCastEffect(spell, w / 2, h - 50, () => {
+            this.spellEffects.playSelfCastEffect(spell, w / 2, h - 170, () => {
                 this.combat.resolveSelfCast(localPlayer, spell);
             });
         } else {
