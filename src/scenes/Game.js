@@ -1,14 +1,14 @@
 import { ELEMENT_COLORS, ELEMENT_HEX, isWeakenedByCycle } from '../data/ElementConstants.js';
 import { getSpellFromCombo, findSpellInMessage, SPELLS } from '../data/SpellCatalog.js';
 import { AudioSynthHelper } from '../audio/AudioSynthHelper.js';
-import { SpellEffectsPlayer } from '../effects/SpellEffectsPlayer.js?v=1.2.64';
+import { SpellEffectsPlayer } from '../effects/SpellEffectsPlayer.js?v=1.2.66';
 import { SynergySystem } from '../systems/SynergySystem.js';
 import { CombatSystem } from '../systems/CombatSystem.js';
 import { AIAgent } from '../systems/AIAgent.js';
 import { ContestAIAgent } from '../systems/ContestAIAgent.js';
-import { DuelHistory } from '../ui/DuelHistory.js';
-import { GameOverScreen } from '../ui/GameOverScreen.js';
-import { SandboxDashboard } from '../ui/SandboxDashboard.js?v=1.2.64';
+import { DuelHistory } from '../ui/DuelHistory.js?v=1.2.66';
+import { GameOverScreen } from '../ui/GameOverScreen.js?v=1.2.66';
+import { SandboxDashboard } from '../ui/SandboxDashboard.js?v=1.2.66';
 import { OnlineManager } from '../online/OnlineManager.js';
 
 export class Game extends Phaser.Scene {
@@ -117,33 +117,96 @@ export class Game extends Phaser.Scene {
         // Ensure game size is strictly landscape for the main game board
         this.scale.setGameSize(1560, 720);
 
-        // Generate beautiful custom card textures dynamically using canvas
+        // Generate hand-inked arcane grimoire card textures dynamically using canvas
         const cardWidth = 100;
         const cardHeight = 150;
+        const cardRadius = 10;
 
-        // Card Back
-        let cb = this.createCardCanvas('card_back', cardWidth, cardHeight, (ctx) => {
-            let grad = ctx.createLinearGradient(0, 0, 0, cardHeight);
-            grad.addColorStop(0, '#1a103c');
-            grad.addColorStop(1, '#080516');
+        const traceRoundedRect = (ctx, x, y, cw, ch, r) => {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + cw - r, y);
+            ctx.quadraticCurveTo(x + cw, y, x + cw, y + r);
+            ctx.lineTo(x + cw, y + ch - r);
+            ctx.quadraticCurveTo(x + cw, y + ch, x + cw - r, y + ch);
+            ctx.lineTo(x + r, y + ch);
+            ctx.quadraticCurveTo(x, y + ch, x, y + ch - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+        };
+
+        const drawDiamond = (ctx, cx, cy, r, fill, stroke) => {
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - r);
+            ctx.lineTo(cx + r, cy);
+            ctx.lineTo(cx, cy + r);
+            ctx.lineTo(cx - r, cy);
+            ctx.closePath();
+            if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+            if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); }
+        };
+
+        // Branded Whelmen Leather & Burnished Gold Card Back
+        this.createCardCanvas('card_back', cardWidth, cardHeight, (ctx) => {
+            ctx.save();
+            traceRoundedRect(ctx, 2, 2, cardWidth - 4, cardHeight - 4, cardRadius);
+            ctx.clip();
+
+            // Rich dark walnut leather fill
+            const grad = ctx.createLinearGradient(0, 0, cardWidth, cardHeight);
+            grad.addColorStop(0, '#302016');
+            grad.addColorStop(0.5, '#22160f');
+            grad.addColorStop(1, '#140c07');
             ctx.fillStyle = grad;
             ctx.fillRect(0, 0, cardWidth, cardHeight);
-            
-            // Celestial Gold Ring
-            ctx.strokeStyle = '#d4af37';
-            ctx.lineWidth = 2;
-            ctx.strokeRect(6, 6, cardWidth - 12, cardHeight - 12);
-            
+
+            // Subtle cel-shaded diagonal sheen
+            ctx.fillStyle = 'rgba(212, 175, 55, 0.06)';
             ctx.beginPath();
-            ctx.arc(cardWidth / 2, cardHeight / 2, 20, 0, Math.PI * 2);
+            ctx.moveTo(0, 0);
+            ctx.lineTo(cardWidth * 0.75, 0);
+            ctx.lineTo(0, cardHeight * 0.65);
+            ctx.closePath();
+            ctx.fill();
+
+            // Inner double gold filigree frame
+            traceRoundedRect(ctx, 8, 8, cardWidth - 16, cardHeight - 16, 6);
+            ctx.strokeStyle = '#d4af37';
+            ctx.lineWidth = 1.75;
             ctx.stroke();
 
-            // Star Core
-            ctx.fillStyle = '#d4af37';
-            ctx.font = '24px serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText('✦', cardWidth / 2, cardHeight / 2);
+            traceRoundedRect(ctx, 12, 12, cardWidth - 24, cardHeight - 24, 4);
+            ctx.strokeStyle = 'rgba(212, 175, 55, 0.4)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            // Corner filigree diamonds
+            drawDiamond(ctx, 13, 13, 3.5, '#d4af37', '#161010');
+            drawDiamond(ctx, cardWidth - 13, 13, 3.5, '#d4af37', '#161010');
+            drawDiamond(ctx, 13, cardHeight - 13, 3.5, '#d4af37', '#161010');
+            drawDiamond(ctx, cardWidth - 13, cardHeight - 13, 3.5, '#d4af37', '#161010');
+
+            // Center Whelmen compass sigil tinted burnished gold
+            const sigilSrc = this.textures.get('sigil')?.getSourceImage();
+            if (sigilSrc) {
+                const off = document.createElement('canvas');
+                off.width = 64;
+                off.height = 64;
+                const octx = off.getContext('2d');
+                octx.drawImage(sigilSrc, 0, 0, 64, 64);
+                octx.globalCompositeOperation = 'source-in';
+                octx.fillStyle = '#d4af37';
+                octx.fillRect(0, 0, 64, 64);
+                ctx.drawImage(off, cardWidth / 2 - 32, cardHeight / 2 - 32, 64, 64);
+            }
+            ctx.restore();
+
+            // Bold hand-inked outer outline
+            traceRoundedRect(ctx, 2, 2, cardWidth - 4, cardHeight - 4, cardRadius);
+            ctx.strokeStyle = '#161010';
+            ctx.lineWidth = 3.5;
+            ctx.stroke();
         });
 
         // Register Spell Animations
@@ -163,52 +226,86 @@ export class Game extends Phaser.Scene {
             });
         }
 
-        // Fire Card
-        this.createCardCanvas('card_fire', cardWidth, cardHeight, (ctx) => {
-            let grad = ctx.createLinearGradient(0, 0, 0, cardHeight);
-            grad.addColorStop(0, '#33050a');
-            grad.addColorStop(0.5, '#590a13');
-            grad.addColorStop(1, '#140204');
-            ctx.fillStyle = grad; ctx.fillRect(0, 0, cardWidth, cardHeight);
-            ctx.strokeStyle = '#df1b2d'; ctx.lineWidth = 3; ctx.strokeRect(4, 4, cardWidth - 8, cardHeight - 8);
-            let img = this.textures.get('icon_fire').getSourceImage();
-            ctx.drawImage(img, cardWidth/2 - 40, cardHeight/2 - 40, 80, 80);
-        });
+        // Helper for Hand-Inked Arcane Elemental Cards
+        const createElementalCard = (key, iconKey, palette) => {
+            this.createCardCanvas(key, cardWidth, cardHeight, (ctx) => {
+                ctx.save();
+                traceRoundedRect(ctx, 2, 2, cardWidth - 4, cardHeight - 4, cardRadius);
+                ctx.clip();
 
-        // Earth Card
-        this.createCardCanvas('card_earth', cardWidth, cardHeight, (ctx) => {
-            let grad = ctx.createLinearGradient(0, 0, 0, cardHeight);
-            grad.addColorStop(0, '#2e1d0d');
-            grad.addColorStop(0.5, '#4d3216');
-            grad.addColorStop(1, '#140c05');
-            ctx.fillStyle = grad; ctx.fillRect(0, 0, cardWidth, cardHeight);
-            ctx.strokeStyle = '#a67032'; ctx.lineWidth = 3; ctx.strokeRect(4, 4, cardWidth - 8, cardHeight - 8);
-            let img = this.textures.get('icon_earth').getSourceImage();
-            ctx.drawImage(img, cardWidth/2 - 40, cardHeight/2 - 40, 80, 80);
-        });
+                // Base 2-tone cel-shaded card surface
+                const grad = ctx.createLinearGradient(0, 0, 0, cardHeight);
+                grad.addColorStop(0, palette.top);
+                grad.addColorStop(0.55, palette.mid);
+                grad.addColorStop(1, palette.bot);
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, cardWidth, cardHeight);
 
-        // Water Card
-        this.createCardCanvas('card_water', cardWidth, cardHeight, (ctx) => {
-            let grad = ctx.createLinearGradient(0, 0, 0, cardHeight);
-            grad.addColorStop(0, '#061a2e');
-            grad.addColorStop(0.5, '#0a2b4d');
-            grad.addColorStop(1, '#020912');
-            ctx.fillStyle = grad; ctx.fillRect(0, 0, cardWidth, cardHeight);
-            ctx.strokeStyle = '#1084e9'; ctx.lineWidth = 3; ctx.strokeRect(4, 4, cardWidth - 8, cardHeight - 8);
-            let img = this.textures.get('icon_water').getSourceImage();
-            ctx.drawImage(img, cardWidth/2 - 40, cardHeight/2 - 40, 80, 80);
-        });
+                // Crisp diagonal cel-highlight band
+                ctx.fillStyle = 'rgba(255, 248, 232, 0.08)';
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(cardWidth * 0.85, 0);
+                ctx.lineTo(0, cardHeight * 0.72);
+                ctx.closePath();
+                ctx.fill();
 
-        // Air Card
-        this.createCardCanvas('card_air', cardWidth, cardHeight, (ctx) => {
-            let grad = ctx.createLinearGradient(0, 0, 0, cardHeight);
-            grad.addColorStop(0, '#1f1433');
-            grad.addColorStop(0.5, '#332054');
-            grad.addColorStop(1, '#0d0817');
-            ctx.fillStyle = grad; ctx.fillRect(0, 0, cardWidth, cardHeight);
-            ctx.strokeStyle = '#bf8cff'; ctx.lineWidth = 3; ctx.strokeRect(4, 4, cardWidth - 8, cardHeight - 8);
-            let img = this.textures.get('icon_air').getSourceImage();
-            ctx.drawImage(img, cardWidth/2 - 40, cardHeight/2 - 40, 80, 80);
+                // Inner vellum/elemental border frame
+                traceRoundedRect(ctx, 7, 7, cardWidth - 14, cardHeight - 14, 6);
+                ctx.strokeStyle = palette.border;
+                ctx.lineWidth = 2.2;
+                ctx.stroke();
+
+                traceRoundedRect(ctx, 10, 10, cardWidth - 20, cardHeight - 20, 4);
+                ctx.strokeStyle = 'rgba(22, 16, 16, 0.65)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                // Center inked medallion behind elemental icon
+                ctx.beginPath();
+                ctx.arc(cardWidth / 2, cardHeight / 2, 36, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(22, 16, 16, 0.52)';
+                ctx.fill();
+                ctx.lineWidth = 2.5;
+                ctx.strokeStyle = '#161010';
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.arc(cardWidth / 2, cardHeight / 2, 33, 0, Math.PI * 2);
+                ctx.lineWidth = 1.5;
+                ctx.strokeStyle = palette.accent;
+                ctx.stroke();
+
+                // Center elemental icon
+                const img = this.textures.get(iconKey).getSourceImage();
+                ctx.drawImage(img, cardWidth / 2 - 29, cardHeight / 2 - 29, 58, 58);
+
+                // Mini corner pips for clear fanned-hand readability
+                ctx.drawImage(img, 12, 12, 16, 16);
+                ctx.drawImage(img, cardWidth - 28, cardHeight - 28, 16, 16);
+                drawDiamond(ctx, cardWidth - 18, 20, 3.5, palette.accent, '#161010');
+                drawDiamond(ctx, 18, cardHeight - 20, 3.5, palette.accent, '#161010');
+                ctx.restore();
+
+                // Bold hand-inked outer border matching spell VFX
+                traceRoundedRect(ctx, 2, 2, cardWidth - 4, cardHeight - 4, cardRadius);
+                ctx.strokeStyle = '#161010';
+                ctx.lineWidth = 3.5;
+                ctx.stroke();
+            });
+        };
+
+        createElementalCard('card_fire', 'icon_fire', {
+            top: '#4a0c12', mid: '#6e141d', bot: '#220508', border: '#df1b2d', accent: '#ffd23f'
+        });
+        createElementalCard('card_earth', 'icon_earth', {
+            top: '#422a14', mid: '#5e3c1c', bot: '#211408', border: '#a67032', accent: '#e5b869'
+        });
+        createElementalCard('card_water', 'icon_water', {
+            top: '#0c2947', mid: '#123e6b', bot: '#061526', border: '#1084e9', accent: '#7cd0ff'
+        });
+        createElementalCard('card_air', 'icon_air', {
+            top: '#2e1d4a', mid: '#452b70', bot: '#170d26', border: '#bf8cff', accent: '#e7d6ff'
         });
 
         // Pre-baked Overwhelmed warning aura texture (replaces expensive per-card postFX.addGlow shaders)
@@ -219,13 +316,65 @@ export class Game extends Phaser.Scene {
             ctx.shadowBlur = 20;
             ctx.strokeStyle = 'rgba(74, 165, 255, 0.95)';
             ctx.lineWidth = 6;
-            // Two soft shadow passes for rich outer radiance
-            ctx.strokeRect(glowPad, glowPad, cardWidth, cardHeight);
+            traceRoundedRect(ctx, glowPad, glowPad, cardWidth, cardHeight, cardRadius);
+            ctx.stroke();
             ctx.shadowBlur = 12;
             ctx.strokeStyle = 'rgba(136, 204, 255, 0.95)';
             ctx.lineWidth = 3;
-            ctx.strokeRect(glowPad, glowPad, cardWidth, cardHeight);
+            traceRoundedRect(ctx, glowPad, glowPad, cardWidth, cardHeight, cardRadius);
+            ctx.stroke();
             ctx.restore();
+        });
+
+        // Hand-inked cel-shaded Heater Shield emblem for UI badges
+        this.createCardCanvas('ui_shield_emblem', 44, 48, (ctx) => {
+            const traceShield = () => {
+                ctx.beginPath();
+                ctx.moveTo(22, 4);
+                ctx.lineTo(38, 10);
+                ctx.lineTo(36, 26);
+                ctx.quadraticCurveTo(34, 38, 22, 44);
+                ctx.quadraticCurveTo(10, 38, 8, 26);
+                ctx.lineTo(6, 10);
+                ctx.closePath();
+            };
+            ctx.save();
+            traceShield();
+            const grad = ctx.createLinearGradient(6, 4, 38, 44);
+            grad.addColorStop(0, '#e0b05e');
+            grad.addColorStop(0.5, '#a67032');
+            grad.addColorStop(1, '#5c3a1a');
+            ctx.fillStyle = grad;
+            ctx.fill();
+            ctx.clip();
+
+            // Left cel-shaded highlight facet
+            ctx.fillStyle = 'rgba(255, 236, 184, 0.28)';
+            ctx.beginPath();
+            ctx.moveTo(22, 4);
+            ctx.lineTo(6, 10);
+            ctx.lineTo(8, 26);
+            ctx.quadraticCurveTo(10, 38, 22, 44);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
+            // Inner brass rim
+            ctx.save();
+            ctx.translate(22, 24);
+            ctx.scale(0.82, 0.82);
+            ctx.translate(-22, -24);
+            traceShield();
+            ctx.strokeStyle = '#ffdd88';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.restore();
+
+            // Bold dark ink outer stroke
+            traceShield();
+            ctx.strokeStyle = '#161010';
+            ctx.lineWidth = 3;
+            ctx.stroke();
         });
 
         const w = this.scale.width;
@@ -830,26 +979,48 @@ export class Game extends Phaser.Scene {
     drawCycleIndicator() {
         const w = this.scale.width;
         const h = this.scale.height;
+        const cx = w / 2 - 20;
+        const cy = h / 2 - 40;
 
-        this.cycleContainer = this.add.container(w / 2 - 20, h / 2 - 40);
+        this.cycleContainer = this.add.container(cx, cy);
         this.cycleLabels = [];
 
         // Sigil overlay
         this.bgSigil = this.add.image(0, 0, 'sigil').setScale(440 / 864);
-        this.bgSigil.setAlpha(0.35); // Transparent to blend into background
+        this.bgSigil.setAlpha(0.35);
         this.cycleContainer.add(this.bgSigil);
         
-        // Subtle breathing animation for a premium element feel
+        // Subtle breathing animation for the sigil
         this.tweens.add({
             targets: this.bgSigil,
-            alpha: 0.15,
+            alpha: 0.16,
             duration: 2000,
             yoyo: true,
             repeat: -1,
             ease: 'Sine.easeInOut'
         });
 
-        // 4 Elements around the circle
+        // Inked brass astrolabe rings & degree ticks (rotates with the Cycle)
+        const astrolabeG = this.add.graphics();
+        astrolabeG.lineStyle(2.5, 0x161010, 0.55);
+        astrolabeG.strokeCircle(0, 0, 86);
+        astrolabeG.lineStyle(1.5, 0xd4af37, 0.65);
+        astrolabeG.strokeCircle(0, 0, 83);
+        astrolabeG.lineStyle(1.5, 0x161010, 0.45);
+        astrolabeG.strokeCircle(0, 0, 60);
+
+        for (let i = 0; i < 16; i++) {
+            const a = (i / 16) * Math.PI * 2;
+            const inner = (i % 4 === 0) ? 74 : 78;
+            astrolabeG.lineStyle(i % 4 === 0 ? 2 : 1, 0x161010, 0.5);
+            astrolabeG.beginPath();
+            astrolabeG.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
+            astrolabeG.lineTo(Math.cos(a) * 85, Math.sin(a) * 85);
+            astrolabeG.strokePath();
+        }
+        this.cycleContainer.add(astrolabeG);
+
+        // 4 Elements around the astrolabe ring
         const ringPositions = [
             { x: 0, y: -60, color: 0xdf1b2d, icon: 'icon_fire', label: 'FIRE' },
             { x: 60, y: 0, color: 0xa67032, icon: 'icon_earth', label: 'EARTH' },
@@ -858,26 +1029,40 @@ export class Game extends Phaser.Scene {
         ];
 
         ringPositions.forEach((pos) => {
-            const glow = this.add.graphics();
-            glow.lineStyle(1.5, pos.color, 0.3);
-            glow.strokeCircle(pos.x, pos.y, 22);
-            this.cycleContainer.add(glow);
+            const medallion = this.add.graphics();
+            medallion.fillStyle(0x1c130d, 0.88);
+            medallion.fillCircle(pos.x, pos.y, 24);
+            medallion.lineStyle(2.5, 0x161010, 0.95);
+            medallion.strokeCircle(pos.x, pos.y, 24);
+            medallion.lineStyle(1.5, pos.color, 0.9);
+            medallion.strokeCircle(pos.x, pos.y, 21.5);
+            this.cycleContainer.add(medallion);
 
-            const label = this.add.image(pos.x, pos.y, pos.icon).setDisplaySize(44, 44);
+            const label = this.add.image(pos.x, pos.y, pos.icon).setDisplaySize(38, 38);
             this.cycleContainer.add(label);
             this.cycleLabels.push(label);
         });
 
-        // Center round indicator (roman numeral)
-        this.cycleRoundText = this.add.text(w / 2 - 20, h / 2 - 40, this.toRoman(this.round), {
+        // Fixed 12-o'clock Active Cycle Halo (does not spin; frames the currently active element)
+        this.activeCycleCrownG = this.add.graphics().setDepth(18);
+
+        // Center round medallion + Roman numeral
+        const centerHub = this.add.graphics().setDepth(19);
+        centerHub.fillStyle(0x1e140e, 0.92);
+        centerHub.fillCircle(cx, cy, 32);
+        centerHub.lineStyle(3, 0x161010, 1);
+        centerHub.strokeCircle(cx, cy, 32);
+        centerHub.lineStyle(1.5, 0xd4af37, 0.9);
+        centerHub.strokeCircle(cx, cy, 28.5);
+
+        this.cycleRoundText = this.add.text(cx, cy, this.toRoman(this.round), {
             fontFamily: '"Cinzel", serif',
-            fontSize: '48px',
+            fontSize: '34px',
             fontWeight: '800',
-            color: '#1a1a1a',
-            stroke: '#d4af37',
-            strokeThickness: 2
+            color: '#f4ebd8',
+            stroke: '#161010',
+            strokeThickness: 4
         }).setOrigin(0.5).setDepth(20);
-        // (Not added to cycleContainer so it doesn't spin)
 
         this.updateCycleDisplayColor(this.cycleElements[this.cycleIndex]);
     }
@@ -885,11 +1070,34 @@ export class Game extends Phaser.Scene {
     updateCycleDisplayColor(element) {
         if (!this.bgSigil) return;
 
-        const color = element === 'fire' ? 0xdf1b2d :
-                      element === 'water' ? 0x257ee4 :
-                      element === 'earth' ? 0x4db15b :
-                      element === 'air' ? 0x9247d5 : 0x4a4a4a; // neutral fallback
+        const color = ELEMENT_COLORS[element] || 0x4a4a4a;
         this.bgSigil.setTintFill(color);
+
+        if (this.activeCycleCrownG) {
+            const cx = this.scale.width / 2 - 20;
+            const cy = this.scale.height / 2 - 40;
+            const topY = cy - 60;
+            this.activeCycleCrownG.clear();
+            if (element && element !== 'neutral') {
+                // Burnished gold + elemental halo around the active top slot
+                this.activeCycleCrownG.lineStyle(4, 0x161010, 0.95);
+                this.activeCycleCrownG.strokeCircle(cx, topY, 27);
+                this.activeCycleCrownG.lineStyle(2.5, 0xffdd77, 1);
+                this.activeCycleCrownG.strokeCircle(cx, topY, 26);
+
+                // Top diamond pointer indicating active cycle
+                this.activeCycleCrownG.fillStyle(color, 1);
+                this.activeCycleCrownG.lineStyle(2, 0x161010, 1);
+                this.activeCycleCrownG.beginPath();
+                this.activeCycleCrownG.moveTo(cx, topY - 38);
+                this.activeCycleCrownG.lineTo(cx + 7, topY - 30);
+                this.activeCycleCrownG.lineTo(cx, topY - 24);
+                this.activeCycleCrownG.lineTo(cx - 7, topY - 30);
+                this.activeCycleCrownG.closePath();
+                this.activeCycleCrownG.fillPath();
+                this.activeCycleCrownG.strokePath();
+            }
+        }
     }
 
     triggerCycleParticles(element) {
@@ -918,6 +1126,16 @@ export class Game extends Phaser.Scene {
         return diff;
     }
 
+    formatPlayerLabel(pid) {
+        if (pid === 'ai') return this.mode === 'test' ? 'TEST GOLEM' : 'GOLEM';
+        if (pid === 'ai1') return 'GOLEM I';
+        if (pid === 'ai2') return 'GOLEM II';
+        if (pid === 'ai3') return 'GOLEM III';
+        if (pid === 'host') return 'HOST';
+        if (pid && pid.startsWith('guest')) return `MAGE ${pid.replace('guest', '')}`;
+        return String(pid || '').toUpperCase();
+    }
+
     drawAllStats() {
         const w = this.scale.width;
         const h = this.scale.height;
@@ -938,37 +1156,68 @@ export class Game extends Phaser.Scene {
             char.shieldG = this.add.graphics();
             zone.add(char.shieldG);
 
+            char.shieldIcon = this.add.image(0, 0, 'ui_shield_emblem')
+                .setDisplaySize(26, 28)
+                .setVisible(false);
+            zone.add(char.shieldIcon);
+
             char.shieldT = this.add.text(0, 0, '', {
-                fontFamily: '"Outfit", sans-serif',
-                fontSize: '16px',
-                fontWeight: '700',
-                color: '#a67032'
+                fontFamily: '"Cinzel", serif',
+                fontSize: '15px',
+                fontWeight: '800',
+                color: '#ffdd88',
+                stroke: '#161010',
+                strokeThickness: 3
             });
             zone.add(char.shieldT);
 
-            // Name highlight
+            // Framed nameplate backing + highlight
             char.nameHighlightG = this.add.graphics();
             zone.add(char.nameHighlightG);
             
             const isLocal = pos === 0;
-            const displayName = isLocal ? '' : `PLAYER ${pid}`;
+            char.displayName = isLocal ? '' : this.formatPlayerLabel(pid);
             let nx = 0, ny = 0;
             if (pos === 0) { nx = 0; ny = 0; }
             else if (pos === 1) { nx = -20; ny = -150; }
-            else if (pos === 2) { nx = -230; ny = 10; }
-            else if (pos === 3) { nx = 30; ny = -150; }
+            else if (pos === 2) { nx = -265; ny = 8; }
+            else if (pos === 3) { nx = -10; ny = -150; }
 
-            char.nameT = this.add.text(nx, ny, displayName, {
-                fontFamily: '"Outfit", sans-serif',
-                fontSize: '18px',
+            char.nameT = this.add.text(nx, ny, char.displayName, {
+                fontFamily: '"Cinzel", serif',
+                fontSize: '15px',
                 fontWeight: '800',
-                color: '#ffffff'
+                color: '#f4ebd8',
+                letterSpacing: 1
             });
             
             zone.add(char.nameT);
 
             this.playerGroups[pid] = { zone: zone, handGroup: null, boardGroup: null };
         });
+    }
+
+    drawNameplatePlaque(pid, isActiveTurn) {
+        const char = this.players[pid];
+        if (!char || !char.nameHighlightG || !char.nameT) return;
+        const pos = this.getPlayerPositionIndex(pid);
+        char.nameHighlightG.clear();
+        if (pos === 0) return;
+
+        const padX = 12;
+        const padY = 6;
+        const bw = Math.max(96, char.nameT.width + padX * 2);
+        const bh = char.nameT.height + padY * 2;
+        const bx = char.nameT.x - padX;
+        const by = char.nameT.y - padY;
+
+        char.nameHighlightG.fillStyle(isActiveTurn ? 0x332214 : 0x1e140e, 0.94);
+        char.nameHighlightG.fillRoundedRect(bx, by, bw, bh, 6);
+        char.nameHighlightG.lineStyle(3, 0x161010, 1);
+        char.nameHighlightG.strokeRoundedRect(bx, by, bw, bh, 6);
+        char.nameHighlightG.lineStyle(1.5, isActiveTurn ? 0xffdd77 : 0x7a5c38, 0.95);
+        char.nameHighlightG.strokeRoundedRect(bx + 3, by + 3, bw - 6, bh - 6, 4);
+        char.nameT.setColor(isActiveTurn ? '#ffdd77' : '#f4ebd8');
     }
 
     updateTurnHighlights() {
@@ -979,18 +1228,12 @@ export class Game extends Phaser.Scene {
         this.turnIndicatorG.clear();
 
         this.playerIds.forEach(pid => {
-            const char = this.players[pid];
             const pos = this.getPlayerPositionIndex(pid);
-            char.nameHighlightG.clear();
+            const isActive = (this.turn === pid);
+            this.drawNameplatePlaque(pid, isActive);
             
-            if (this.turn === pid) {
-                // Don't draw the highlight box for the local player, as they don't have a visible name text
-                if (pos !== 0) {
-                    char.nameHighlightG.fillStyle(0xd4af37, 0.4);
-                    char.nameHighlightG.fillRoundedRect(char.nameT.x - 10, char.nameT.y - 10, char.nameT.width + 20, char.nameT.height + 20, 6);
-                }
-
-                // Draw cardinal direction indicator pointing to the active player
+            if (isActive) {
+                // Draw inked two-tone brass compass needle pointing to the active player
                 const cx = this.scale.width / 2 - 20;
                 const cy = this.scale.height / 2 - 40;
                 let angle = 0;
@@ -999,50 +1242,112 @@ export class Game extends Phaser.Scene {
                 else if (pos === 2) angle = -Math.PI / 2; // Top (North)
                 else if (pos === 3) angle = 0; // Right (East)
 
-                this.turnIndicatorG.fillStyle(0xd4af37, 0.9);
-                const radius = 95; // Just outside the element ring
-                const tx = cx + Math.cos(angle) * radius;
-                const ty = cy + Math.sin(angle) * radius;
-                
-                const back = radius - 18;
-                const bx = cx + Math.cos(angle) * back;
-                const by = cy + Math.sin(angle) * back;
-                const perpX = Math.cos(angle + Math.PI/2) * 12;
-                const perpY = Math.sin(angle + Math.PI/2) * 12;
-                
-                this.turnIndicatorG.fillTriangle(tx, ty, bx + perpX, by + perpY, bx - perpX, by - perpY);
+                const tipR = 112;
+                const baseR = 90;
+                const notchR = 95;
+                const tx = cx + Math.cos(angle) * tipR;
+                const ty = cy + Math.sin(angle) * tipR;
+                const nx = cx + Math.cos(angle) * notchR;
+                const ny = cy + Math.sin(angle) * notchR;
+                const bx = cx + Math.cos(angle) * baseR;
+                const by = cy + Math.sin(angle) * baseR;
+                const perpX = Math.cos(angle + Math.PI / 2) * 11;
+                const perpY = Math.sin(angle + Math.PI / 2) * 11;
+
+                // Bright gold facet
+                this.turnIndicatorG.fillStyle(0xffdd77, 1);
+                this.turnIndicatorG.fillTriangle(tx, ty, bx + perpX, by + perpY, nx, ny);
+                // Shaded brass facet
+                this.turnIndicatorG.fillStyle(0xb88424, 1);
+                this.turnIndicatorG.fillTriangle(tx, ty, bx - perpX, by - perpY, nx, ny);
+                // Bold dark ink outline
+                this.turnIndicatorG.lineStyle(2.5, 0x161010, 1);
+                this.turnIndicatorG.beginPath();
+                this.turnIndicatorG.moveTo(tx, ty);
+                this.turnIndicatorG.lineTo(bx + perpX, by + perpY);
+                this.turnIndicatorG.lineTo(nx, ny);
+                this.turnIndicatorG.lineTo(bx - perpX, by - perpY);
+                this.turnIndicatorG.closePath();
+                this.turnIndicatorG.strokePath();
             }
         });
+    }
+
+    createPlaqueButton(x, y, btnW, btnH, label, onClick, variant = 'default') {
+        const container = this.add.container(x, y).setDepth(2000);
+        const g = this.add.graphics();
+        const isDanger = variant === 'danger';
+        const text = this.add.text(0, 0, label, {
+            fontFamily: '"Cinzel", serif',
+            fontSize: '13.5px',
+            fontWeight: '800',
+            color: isDanger ? '#ff8a8a' : '#f4ebd8',
+            letterSpacing: 1.2
+        }).setOrigin(0.5);
+        container.add([g, text]);
+
+        let enabled = true;
+        const drawPlaque = (fill, innerStroke, txtColor) => {
+            g.clear();
+            g.fillStyle(fill, 0.95);
+            g.fillRoundedRect(-btnW / 2, -btnH / 2, btnW, btnH, 6);
+            g.lineStyle(3, 0x161010, 1);
+            g.strokeRoundedRect(-btnW / 2, -btnH / 2, btnW, btnH, 6);
+            g.lineStyle(1.2, innerStroke, 0.85);
+            g.strokeRoundedRect(-btnW / 2 + 3, -btnH / 2 + 3, btnW - 6, btnH - 6, 4);
+            // Tiny corner rivets
+            g.fillStyle(innerStroke, 0.85);
+            g.fillCircle(-btnW / 2 + 7, -btnH / 2 + 7, 1.5);
+            g.fillCircle(btnW / 2 - 7, -btnH / 2 + 7, 1.5);
+            g.fillCircle(-btnW / 2 + 7, btnH / 2 - 7, 1.5);
+            g.fillCircle(btnW / 2 - 7, btnH / 2 - 7, 1.5);
+            text.setColor(txtColor);
+        };
+
+        const drawNormal = () => drawPlaque(0x241811, isDanger ? 0xa3262e : 0x8f7142, isDanger ? '#ff8a8a' : '#f4ebd8');
+        const drawHover = () => drawPlaque(isDanger ? 0x7a1820 : 0x382517, isDanger ? 0xff6b6b : 0xffdd77, isDanger ? '#ffffff' : '#ffdd77');
+
+        drawNormal();
+
+        const zone = this.add.zone(0, 0, btnW, btnH).setInteractive({ useHandCursor: true });
+        container.add(zone);
+
+        zone.on('pointerover', () => {
+            if (!enabled) return;
+            drawHover();
+            this.playSound('click');
+        });
+        zone.on('pointerout', () => {
+            if (!enabled) return;
+            drawNormal();
+        });
+        zone.on('pointerdown', () => {
+            if (!enabled) return;
+            onClick();
+        });
+
+        return {
+            container,
+            setEnabled: (state) => {
+                enabled = state;
+                container.setAlpha(state ? 1 : 0.48);
+                if (state) zone.setInteractive({ useHandCursor: true });
+                else zone.disableInteractive();
+            },
+            setText: (t) => text.setText(t)
+        };
     }
 
     createTopRightUI() {
         const w = this.scale.width;
         
-        // Resign Button
-        const btnResign = this.add.text(w - 40, 25, 'RESIGN', {
-            fontFamily: '"Outfit", sans-serif',
-            fontSize: '14px',
-            fontWeight: '700',
-            color: '#df1b2d',
-            backgroundColor: 'rgba(13,11,28,0.85)',
-            padding: { x: 14, y: 8 }
-        }).setOrigin(1, 0).setInteractive({ useHandCursor: true }).setDepth(2000);
-        
-        btnResign.on('pointerover', () => {
-            btnResign.setColor('#ffffff');
-            btnResign.setBackgroundColor('#df1b2d');
-        });
-        btnResign.on('pointerout', () => {
-            btnResign.setColor('#df1b2d');
-            btnResign.setBackgroundColor('rgba(13,11,28,0.85)');
-        });
-        
-        btnResign.on('pointerdown', () => {
+        // Resign Button (Crimson-accented dark-oak plaque)
+        this.btnResign = this.createPlaqueButton(w - 76, 36, 108, 36, 'RESIGN', () => {
             if (this.mode === 'online') {
-                this.cleanupOnline(); // C1 fix: was stopFirebaseListener() which doesn't exist
+                this.cleanupOnline();
             }
             this.scene.start('Start');
-        });
+        }, 'danger');
     }
 
 
@@ -1051,6 +1356,11 @@ export class Game extends Phaser.Scene {
         if (!pid) return;
         const char = this.players[pid];
         char.life = char.hand.length + char.board.length;
+        const pos = this.getPlayerPositionIndex(pid);
+        if (pos !== 0 && char.nameT && char.displayName) {
+            char.nameT.setText(`${char.displayName}  ·  ${char.life}`);
+            this.drawNameplatePlaque(pid, this.turn === pid);
+        }
     }
 
     updateShieldDisplay(pid) {
@@ -1059,21 +1369,29 @@ export class Game extends Phaser.Scene {
         if (!char.shieldG) return;
         char.shieldG.clear();
         if (char.shield > 0) {
-            char.shieldG.fillStyle(0xa67032, 0.15);
-            char.shieldG.lineStyle(2, 0xa67032, 0.7);
-            
             const pos = this.getPlayerPositionIndex(pid);
             let sx = 0, sy = 0;
-            if (pos === 0) { sx = -70; sy = 170; }
+            if (pos === 0) { sx = -68; sy = 166; }
             else if (pos === 1) { sx = 120; sy = -150; }
-            else if (pos === 2) { sx = -240; sy = 35; }
+            else if (pos === 2) { sx = -265; sy = 44; }
             else if (pos === 3) { sx = -120; sy = -150; }
 
-            char.shieldG.fillRoundedRect(sx, sy, 140, 24, 6);
-            char.shieldG.strokeRoundedRect(sx, sy, 140, 24, 6);
-            char.shieldT.setPosition(sx + 10, sy + 4);
-            char.shieldT.setText(`🛡️ SHIELD: ${char.shield}`);
+            const bw = 136;
+            const bh = 32;
+            char.shieldG.fillStyle(0x241811, 0.94);
+            char.shieldG.fillRoundedRect(sx, sy, bw, bh, 7);
+            char.shieldG.lineStyle(3, 0x161010, 1);
+            char.shieldG.strokeRoundedRect(sx, sy, bw, bh, 7);
+            char.shieldG.lineStyle(1.5, 0xd4af37, 0.9);
+            char.shieldG.strokeRoundedRect(sx + 3, sy + 3, bw - 6, bh - 6, 5);
+
+            if (char.shieldIcon) {
+                char.shieldIcon.setPosition(sx + 20, sy + bh / 2).setVisible(true);
+            }
+            char.shieldT.setPosition(sx + 38, sy + 7);
+            char.shieldT.setText(`SHIELD ${char.shield}`);
         } else {
+            if (char.shieldIcon) char.shieldIcon.setVisible(false);
             char.shieldT.setText('');
         }
     }
@@ -1091,25 +1409,39 @@ export class Game extends Phaser.Scene {
             .setScale(0.75)
             .setVisible(false);
 
-        // Graphics to draw empty slot outline when discard is empty
+        // Graphics to draw empty slot outline + inked label plaques
         this.discardOutlineG = this.add.graphics();
+        this.pileLabelsG = this.add.graphics();
 
-        // Text labels positioned under the card images
-        this.deckT = this.add.text(w / 2 - 180, h / 2 + 35, '', {
-            fontFamily: '"Outfit", sans-serif',
-            fontSize: '14px',
-            fontWeight: '700',
-            color: '#1a1a1a',
-            align: 'center'
-        }).setOrigin(0.5, 0);
+        const drawPileTag = (cx, cy, tw) => {
+            this.pileLabelsG.fillStyle(0x1e140e, 0.9);
+            this.pileLabelsG.fillRoundedRect(cx - tw / 2, cy - 2, tw, 24, 5);
+            this.pileLabelsG.lineStyle(2, 0x161010, 1);
+            this.pileLabelsG.strokeRoundedRect(cx - tw / 2, cy - 2, tw, 24, 5);
+            this.pileLabelsG.lineStyle(1, 0xd4af37, 0.55);
+            this.pileLabelsG.strokeRoundedRect(cx - tw / 2 + 2, cy, tw - 4, 20, 3);
+        };
+        drawPileTag(w / 2 - 180, h / 2 + 28, 96);
+        drawPileTag(w / 2 + 140, h / 2 + 28, 114);
 
-        this.discardT = this.add.text(w / 2 + 140, h / 2 + 35, '', {
-            fontFamily: '"Outfit", sans-serif',
-            fontSize: '14px',
+        // Text labels positioned on inked oak tags under the card images
+        this.deckT = this.add.text(w / 2 - 180, h / 2 + 38, '', {
+            fontFamily: '"Cinzel", serif',
+            fontSize: '12px',
             fontWeight: '700',
-            color: '#1a1a1a',
+            color: '#f4ebd8',
+            letterSpacing: 0.8,
             align: 'center'
-        }).setOrigin(0.5, 0);
+        }).setOrigin(0.5);
+
+        this.discardT = this.add.text(w / 2 + 140, h / 2 + 38, '', {
+            fontFamily: '"Cinzel", serif',
+            fontSize: '12px',
+            fontWeight: '700',
+            color: '#f4ebd8',
+            letterSpacing: 0.8,
+            align: 'center'
+        }).setOrigin(0.5);
 
         this.updateDeckDiscardDisplay();
     }
@@ -1123,10 +1455,10 @@ export class Game extends Phaser.Scene {
         // Update Deck representation
         if (this.sharedDeck.length > 0) {
             this.deckCardImg.setVisible(true);
-            this.deckT.setText(`DECK(${this.sharedDeck.length})`);
+            this.deckT.setText(`DECK · ${this.sharedDeck.length}`);
         } else {
             this.deckCardImg.setVisible(false);
-            this.deckT.setText('DECK(EMPTY)');
+            this.deckT.setText('DECK · 0');
         }
 
         // Update Discard representation
@@ -1135,22 +1467,22 @@ export class Game extends Phaser.Scene {
             const topEl = this.sharedDiscard[this.sharedDiscard.length - 1];
             this.discardCardImg.setTexture(`card_${topEl}`);
             this.discardCardImg.setVisible(true);
-            this.discardT.setText(`DISCARD(${this.sharedDiscard.length})`);
+            this.discardT.setText(`DISCARD · ${this.sharedDiscard.length}`);
         } else {
             this.discardCardImg.setVisible(false);
-            this.discardT.setText('DISCARD(EMPTY)');
+            this.discardT.setText('DISCARD · 0');
 
-            // Draw a clean, semi-transparent card slot outline for empty discard
+            // Draw a crisp inked & brass empty discard slot outline
             const cardW = 100 * 0.75;
             const cardH = 150 * 0.75;
-            this.discardOutlineG.lineStyle(1.5, 0x1a1a1a, 0.6);
-            this.discardOutlineG.strokeRoundedRect(
-                w / 2 + 140 - cardW / 2, 
-                h / 2 - 40 - cardH / 2, 
-                cardW, 
-                cardH, 
-                6
-            );
+            const sx = w / 2 + 140 - cardW / 2;
+            const sy = h / 2 - 40 - cardH / 2;
+            this.discardOutlineG.fillStyle(0x1e140e, 0.12);
+            this.discardOutlineG.fillRoundedRect(sx, sy, cardW, cardH, 8);
+            this.discardOutlineG.lineStyle(2.5, 0x161010, 0.55);
+            this.discardOutlineG.strokeRoundedRect(sx, sy, cardW, cardH, 8);
+            this.discardOutlineG.lineStyle(1, 0xa67032, 0.55);
+            this.discardOutlineG.strokeRoundedRect(sx + 4, sy + 4, cardW - 8, cardH - 8, 5);
         }
     }
 
@@ -1158,157 +1490,144 @@ export class Game extends Phaser.Scene {
         const w = this.scale.width;
         const h = this.scale.height;
 
-        // Primed Spell Preview Panel
-        const panelW = 264;
-        const panelH = 132;
-        
-        this.primedSpellPanel = this.add.container(w - 550, h / 2 + 10).setScale(1.5).setVisible(false);
-        
-        this.primedSpellBg = this.add.graphics();
-        this.primedSpellPanel.add(this.primedSpellBg);
-        
-        this.primedSpellTitle = this.add.text(14, 12, '', {
-            fontFamily: '"Outfit", sans-serif',
-            fontSize: '15px',
-            fontWeight: '800',
-            color: '#ffffff'
-        });
-        this.primedSpellPanel.add(this.primedSpellTitle);
+        // Primed & Incoming Spell Grimoire Panels (native 396x198 for crisp typography)
+        const panelW = 396;
+        const panelH = 198;
+        this.spellPanelW = panelW;
+        this.spellPanelH = panelH;
 
-        this.primedSpellIcon = this.add.image(198, 66, '').setAlpha(0.5).setVisible(false);
-        this.primedSpellPanel.add(this.primedSpellIcon);
-        
-        this.primedSpellCombo = this.add.text(14, 34, '', {
-            fontFamily: '"Inter", sans-serif',
-            fontSize: '11px',
-            fontWeight: '700',
-            color: '#a0a0b0',
-            letterSpacing: 0.5
-        });
-        this.primedSpellPanel.add(this.primedSpellCombo);
-        
-        this.primedSpellDesc = this.add.text(14, 53, '', {
-            fontFamily: '"Inter", sans-serif',
-            fontSize: '12px',
-            fontWeight: '500',
-            color: '#cbd5e1',
-            wordWrap: { width: panelW - 28 }
-        });
-        this.primedSpellPanel.add(this.primedSpellDesc);
+        const buildGrimoirePanel = (px, py, isIncoming) => {
+            const container = this.add.container(px, py).setVisible(false).setDepth(50);
+            const bg = this.add.graphics();
+            container.add(bg);
 
-        this.primedSpellAdvantage = this.add.text(14, 110, '', {
-            fontFamily: '"Outfit", sans-serif',
-            fontSize: '11.5px',
-            fontWeight: '800',
-            color: '#a67032',
-            letterSpacing: 0.5
-        });
-        this.primedSpellPanel.add(this.primedSpellAdvantage);
+            const watermark = this.add.image(panelW - 62, panelH / 2 - 4, 'icon_fire')
+                .setDisplaySize(108, 108)
+                .setAlpha(0.18)
+                .setVisible(false);
+            container.add(watermark);
 
-        // --- INCOMING SPELL PANEL ---
-        this.incomingSpellPanel = this.add.container(w - 550, h / 2 - 198).setScale(1.5).setVisible(false);
-        
-        this.incomingSpellBg = this.add.graphics();
-        this.incomingSpellPanel.add(this.incomingSpellBg);
-        
-        this.incomingSpellTitle = this.add.text(14, 12, '', {
-            fontFamily: '"Outfit", sans-serif',
-            fontSize: '15px',
-            fontWeight: '800',
-            color: '#ffffff'
-        });
-        this.incomingSpellPanel.add(this.incomingSpellTitle);
+            const headerTag = this.add.text(panelW - 18, 14, isIncoming ? 'INCOMING SPELL' : '', {
+                fontFamily: '"Cinzel", serif',
+                fontSize: '11px',
+                fontWeight: '700',
+                color: '#ff9a9e',
+                letterSpacing: 1
+            }).setOrigin(1, 0);
+            container.add(headerTag);
 
-        this.incomingSpellIcon = this.add.image(198, 66, '').setAlpha(0.5).setVisible(false);
-        this.incomingSpellPanel.add(this.incomingSpellIcon);
-        
-        this.incomingSpellCombo = this.add.text(14, 34, '', {
-            fontFamily: '"Inter", sans-serif',
-            fontSize: '11px',
-            fontWeight: '700',
-            color: '#a0a0b0',
-            letterSpacing: 0.5
-        });
-        this.incomingSpellPanel.add(this.incomingSpellCombo);
-        
-        this.incomingSpellDesc = this.add.text(14, 53, '', {
-            fontFamily: '"Inter", sans-serif',
-            fontSize: '12px',
-            fontWeight: '500',
-            color: '#cbd5e1',
-            wordWrap: { width: panelW - 28 }
-        });
-        this.incomingSpellPanel.add(this.incomingSpellDesc);
+            const title = this.add.text(18, 14, '', {
+                fontFamily: '"Cinzel", serif',
+                fontSize: '23px',
+                fontWeight: '800',
+                color: '#f4ebd8',
+                stroke: '#161010',
+                strokeThickness: 3
+            });
+            container.add(title);
 
-        this.incomingSpellAdvantage = this.add.text(14, 110, '', {
-            fontFamily: '"Outfit", sans-serif',
-            fontSize: '11.5px',
-            fontWeight: '800',
-            color: '#a67032',
-            letterSpacing: 0.5
-        });
-        this.incomingSpellPanel.add(this.incomingSpellAdvantage);
-
-        // Action Menu Container
-        const btnHowToPlayTop = this.add.text(w - 150, 25, 'HOW TO PLAY', {
-            fontFamily: '"Outfit", sans-serif',
-            fontSize: '16px',
-            fontWeight: '600',
-            color: '#ffffff',
-            backgroundColor: 'rgba(13,11,28,0.85)',
-            padding: { left: 8, right: 8, top: 4, bottom: 4 }
-        }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
-        btnHowToPlayTop.on('pointerover', () => { btnHowToPlayTop.setColor('#000000'); btnHowToPlayTop.setBackgroundColor('#ffffff'); });
-        btnHowToPlayTop.on('pointerout', () => { btnHowToPlayTop.setColor('#ffffff'); btnHowToPlayTop.setBackgroundColor('rgba(13,11,28,0.85)'); });
-        btnHowToPlayTop.on('pointerdown', () => this.handleHowToPlayOption());
-        btnHowToPlayTop.setEnabled = function(enabled) {
-            if (enabled) {
-                this.setAlpha(1);
-                this.setInteractive();
-            } else {
-                this.setAlpha(0.5);
-                this.disableInteractive();
+            // Up to 3 elemental combo icon pips + combo label
+            const pipIcons = [];
+            for (let i = 0; i < 3; i++) {
+                const pip = this.add.image(28 + i * 24, 54, 'icon_fire')
+                    .setDisplaySize(19, 19)
+                    .setVisible(false);
+                container.add(pip);
+                pipIcons.push(pip);
             }
-        };
-        this.btnHowToPlay = btnHowToPlayTop;
 
-        this.btnSpellBook = this.add.text(w - 280, 25, 'SPELL BOOK', {
-            fontFamily: '"Outfit", sans-serif',
-            fontSize: '16px',
-            fontWeight: '600',
-            color: '#ffffff',
-            backgroundColor: 'rgba(13,11,28,0.85)',
-            padding: { left: 8, right: 8, top: 4, bottom: 4 }
-        }).setOrigin(1, 0).setDepth(2000); // Fixed anchor point to prevent overlap
-        this.btnSpellBook.setInteractive({ useHandCursor: true });
-        this.btnSpellBook.on('pointerover', () => {
-            this.btnSpellBook.setColor('#000000');
-            this.btnSpellBook.setBackgroundColor('#ffffff');
-        });
-        this.btnSpellBook.on('pointerout', () => {
-            this.btnSpellBook.setColor('#ffffff');
-            this.btnSpellBook.setBackgroundColor('rgba(13,11,28,0.85)');
-        });
-        this.btnSpellBook.on('pointerdown', () => this.handleSpellBookOption());
-        this.btnSpellBook.setEnabled = (enabled) => {
-            if (enabled) {
-                this.btnSpellBook.setAlpha(1);
-                this.btnSpellBook.setInteractive({ useHandCursor: true });
-            } else {
-                this.btnSpellBook.setAlpha(0.5);
-                this.btnSpellBook.disableInteractive();
+            const combo = this.add.text(18, 45, '', {
+                fontFamily: '"Inter", sans-serif',
+                fontSize: '12px',
+                fontWeight: '700',
+                color: '#c9b79c',
+                letterSpacing: 0.6
+            });
+            container.add(combo);
+
+            const desc = this.add.text(18, 74, '', {
+                fontFamily: '"Inter", sans-serif',
+                fontSize: '14.5px',
+                fontWeight: '500',
+                color: '#f0e4d0',
+                lineSpacing: 3,
+                wordWrap: { width: panelW - 96 }
+            });
+            container.add(desc);
+
+            const advantage = this.add.text(18, isIncoming ? 166 : 134, '', {
+                fontFamily: '"Cinzel", serif',
+                fontSize: '13px',
+                fontWeight: '700',
+                color: '#d4af37',
+                letterSpacing: 0.8
+            });
+            container.add(advantage);
+
+            let castCta = null;
+            if (!isIncoming) {
+                castCta = this.add.text(panelW / 2, panelH - 22, '✦ CLICK TO CAST ✦', {
+                    fontFamily: '"Cinzel", serif',
+                    fontSize: '14px',
+                    fontWeight: '800',
+                    color: '#ffdd77',
+                    letterSpacing: 2,
+                    stroke: '#161010',
+                    strokeThickness: 3
+                }).setOrigin(0.5);
+                container.add(castCta);
             }
+
+            return { container, bg, watermark, headerTag, title, pipIcons, combo, desc, advantage, castCta };
         };
+
+        const primed = buildGrimoirePanel(w - 550, h / 2 + 10, false);
+        this.primedSpellPanel = primed.container;
+        this.primedSpellBg = primed.bg;
+        this.primedSpellIcon = primed.watermark;
+        this.primedSpellTitle = primed.title;
+        this.primedSpellPips = primed.pipIcons;
+        this.primedSpellCombo = primed.combo;
+        this.primedSpellDesc = primed.desc;
+        this.primedSpellAdvantage = primed.advantage;
+        this.primedSpellCastCta = primed.castCta;
+        this.primedSpellHovered = false;
+
+        const incoming = buildGrimoirePanel(w - 550, h / 2 - 204, true);
+        this.incomingSpellPanel = incoming.container;
+        this.incomingSpellBg = incoming.bg;
+        this.incomingSpellIcon = incoming.watermark;
+        this.incomingSpellTitle = incoming.title;
+        this.incomingSpellPips = incoming.pipIcons;
+        this.incomingSpellCombo = incoming.combo;
+        this.incomingSpellDesc = incoming.desc;
+        this.incomingSpellAdvantage = incoming.advantage;
+
+        // Top-right Grimoire Utility Plaque Buttons (matching RESIGN)
+        this.btnHowToPlay = this.createPlaqueButton(w - 214, 36, 144, 36, 'HOW TO PLAY', () => this.handleHowToPlayOption());
+        this.btnSpellBook = this.createPlaqueButton(w - 362, 36, 128, 36, 'SPELL BOOK', () => this.handleSpellBookOption());
 
         this.btnCastSpell = { setEnabled: () => {} };
 
         this.btnPassDraw = this.createActionButton(480, h - 70, 'PASS & DRAW', () => this.handlePassDrawOption());
 
-        // Make primedSpellPanel clickable to replace CAST SPELL
+        // Make primedSpellPanel clickable to replace CAST SPELL (matches native 396x198 size)
         this.primedSpellPanel.setInteractive({
-            hitArea: new Phaser.Geom.Rectangle(0, 0, 264, 132),
+            hitArea: new Phaser.Geom.Rectangle(0, 0, panelW, panelH),
             hitAreaCallback: Phaser.Geom.Rectangle.Contains,
             useHandCursor: true
+        });
+        this.primedSpellPanel.on('pointerover', () => {
+            this.primedSpellHovered = true;
+            if (this.currentPrimedSpell) {
+                this.updatePanelVisuals(false, this.currentPrimedSpell);
+            }
+        });
+        this.primedSpellPanel.on('pointerout', () => {
+            this.primedSpellHovered = false;
+            if (this.currentPrimedSpell) {
+                this.updatePanelVisuals(false, this.currentPrimedSpell);
+            }
         });
         this.primedSpellPanel.on('pointerdown', () => {
             let canCast = false;
@@ -1320,28 +1639,33 @@ export class Game extends Phaser.Scene {
             }
             
             if (canCast) {
+                this.primedSpellHovered = false;
                 this.handleCastSpellOption();
             }
         });
 
         // Select Discard prompt overlay container
         this.discardPromptText = this.add.text(w / 2 - 20, h / 2 + 250, '', {
-            fontFamily: '"Outfit", sans-serif',
-            fontSize: '22px',
+            fontFamily: '"Cinzel", serif',
+            fontSize: '20px',
             fontWeight: '800',
-            color: '#df1b2d',
-            backgroundColor: '#040212',
-            padding: { x: 10, y: 5 },
+            color: '#ff8a8a',
+            backgroundColor: '#1e140e',
+            stroke: '#161010',
+            strokeThickness: 3,
+            padding: { x: 16, y: 8 },
             align: 'center'
         }).setOrigin(0.5).setVisible(false).setDepth(200);
 
         // Defend Reaction Alert/Countdown timer
         this.reactionTimerBg = this.add.graphics();
         this.reactionTimerText = this.add.text(w / 2 - 20, h / 2 - 240, '', {
-            fontFamily: '"Outfit", sans-serif',
-            fontSize: '28px',
+            fontFamily: '"Cinzel", serif',
+            fontSize: '26px',
             fontWeight: '800',
-            color: '#bf8cff',
+            color: '#ffdd77',
+            stroke: '#161010',
+            strokeThickness: 4,
             align: 'center'
         }).setOrigin(0.5).setVisible(false).setDepth(200);
     }
@@ -1349,33 +1673,35 @@ export class Game extends Phaser.Scene {
     createActionButton(x, y, label, onClick) {
         const g = this.add.graphics();
         const text = this.add.text(x, y, label, {
-            fontFamily: '"Outfit", sans-serif',
+            fontFamily: '"Cinzel", serif',
             fontSize: '15px',
-            fontWeight: '700',
-            color: '#ffffff',
-            letterSpacing: 1
+            fontWeight: '800',
+            color: '#f4ebd8',
+            letterSpacing: 1.5
         }).setOrigin(0.5);
 
-        const btnW = 200;
-        const btnH = 45;
+        const btnW = 204;
+        const btnH = 46;
 
-        const drawState = (lineColor, fill, textColor) => {
+        const drawState = (innerColor, fill, textColor) => {
             g.clear();
-            g.lineStyle(2, lineColor, 1);
-            g.fillStyle(fill, 0.9);
-            g.fillRect(x - btnW/2, y - btnH/2, btnW, btnH);
-            g.strokeRect(x - btnW/2, y - btnH/2, btnW, btnH);
+            g.fillStyle(fill, 0.95);
+            g.fillRoundedRect(x - btnW / 2, y - btnH / 2, btnW, btnH, 7);
+            g.lineStyle(3.5, 0x161010, 1);
+            g.strokeRoundedRect(x - btnW / 2, y - btnH / 2, btnW, btnH, 7);
+            g.lineStyle(1.5, innerColor, 0.9);
+            g.strokeRoundedRect(x - btnW / 2 + 4, y - btnH / 2 + 4, btnW - 8, btnH - 8, 4);
             
-            // Rivets
-            g.fillStyle(0x1a1a1a, 1);
-            g.fillCircle(x - btnW/2 + 6, y - btnH/2 + 6, 2);
-            g.fillCircle(x + btnW/2 - 6, y - btnH/2 + 6, 2);
-            g.fillCircle(x - btnW/2 + 6, y + btnH/2 - 6, 2);
-            g.fillCircle(x + btnW/2 - 6, y + btnH/2 - 6, 2);
+            // Corner brass rivets
+            g.fillStyle(innerColor, 0.9);
+            g.fillCircle(x - btnW / 2 + 9, y - btnH / 2 + 9, 2);
+            g.fillCircle(x + btnW / 2 - 9, y - btnH / 2 + 9, 2);
+            g.fillCircle(x - btnW / 2 + 9, y + btnH / 2 - 9, 2);
+            g.fillCircle(x + btnW / 2 - 9, y + btnH / 2 - 9, 2);
             text.setColor(textColor);
         };
 
-        drawState(0x4a4a4a, 0x261a12, '#888899'); // Default disabled state style
+        drawState(0x4a3d30, 0x1c140e, '#7d7063'); // Default disabled state style
 
         const zone = this.add.zone(x, y, btnW, btnH).setInteractive({ useHandCursor: true });
 
@@ -1383,22 +1709,21 @@ export class Game extends Phaser.Scene {
 
         zone.on('pointerover', () => {
             if (!enabled) return;
-            drawState(0xbf8cff, 0x3d2b1f, '#bf8cff');
+            drawState(0xffdd77, 0x3b2718, '#ffdd77');
             this.playSound('click');
         });
 
         zone.on('pointerout', () => {
             if (!enabled) return;
-            drawState(0x4a4a4a, 0x261a12, '#ffffff');
+            drawState(0xd4af37, 0x241811, '#f4ebd8');
         });
 
         zone.on('pointerdown', () => {
             if (!enabled) return;
-            drawState(0xffffff, 0x4a4a4a, '#ffffff');
+            drawState(0xffffff, 0x5c3c1c, '#ffffff');
             this.time.delayedCall(100, () => {
                 onClick();
-                // Redraw normal state
-                if (enabled) drawState(0x4a4a4a, 0x261a12, '#ffffff');
+                if (enabled) drawState(0xd4af37, 0x241811, '#f4ebd8');
             });
         });
 
@@ -1406,10 +1731,10 @@ export class Game extends Phaser.Scene {
             setEnabled: (state) => {
                 enabled = state;
                 if (state) {
-                    drawState(0x4a4a4a, 0x261a12, '#ffffff');
-                    zone.setInteractive();
+                    drawState(0xd4af37, 0x241811, '#f4ebd8');
+                    zone.setInteractive({ useHandCursor: true });
                 } else {
-                    drawState(0x1a1410, 0x05040a, '#555566');
+                    drawState(0x4a3d30, 0x1c140e, '#7d7063');
                     zone.disableInteractive();
                 }
             },
@@ -1560,68 +1885,11 @@ export class Game extends Phaser.Scene {
     }
 
     logMessage(msg) {
-        console.log(`[Whelmen] ${msg}`);
-
-        // Safety: if log UI not ready yet, just console log
-        if (!this.allLogTextLines || !this.logScrollContainer) return;
-
-        // Keep a maximum of 150 messages in history to prevent any massive memory build-up over long play sessions
-        if (this.allLogTextLines.length >= 150) {
-            const old = this.allLogTextLines.shift();
-            const shiftY = old.height + 6;
-            old.destroy();
-            this.allLogTextLines.forEach(line => {
-                line.y -= shiftY;
-            });
-        }
-
-        // Add new
-        const color = msg.includes('VICTORY') ? '#a67032' :
-                      msg.includes('DEFEAT') ? '#df1b2d' :
-                      msg.includes('Reaction') ? '#bf8cff' :
-                      msg.includes('---') ? '#d4af37' : '#cbd5e1';
-
-        let targetY = 15;
-        if (this.allLogTextLines.length > 0) {
-            const lastLine = this.allLogTextLines[this.allLogTextLines.length - 1];
-            targetY = lastLine.y + lastLine.height + 6;
-        }
-
-        const textLine = this.add.text(12, targetY, msg, {
-            fontFamily: '"Inter", sans-serif',
-            fontSize: '15px',
-            color: color,
-            wordWrap: { width: 305 }
-        });
-
-        // Make interactive for hovering spell details
-        textLine.setInteractive();
-        textLine.originalColor = color;
-        textLine.on('pointerover', (pointer) => {
-            const spell = this.findSpellInMessage(msg);
-            if (spell) {
-                textLine.setColor('#ffffff');
-                const isAI = msg.toLowerCase().includes('ai') || msg.toLowerCase().includes('opponent');
-                this.duelHistory.showLogTooltip(spell, isAI);
-            }
-        });
-        textLine.on('pointerout', () => {
-            textLine.setColor(textLine.originalColor);
-            this.duelHistory.hideLogTooltip();
-        });
-
-        this.logScrollContainer.add(textLine);
-        this.allLogTextLines.push(textLine);
-
-        // Auto-scroll to the bottom when a new message is added
-        const totalHeight = this.duelHistory.getLogTotalHeight();
-        const viewportHeight = 180;
-        if (totalHeight > viewportHeight) {
-            this.logScrollContainer.y = viewportHeight - totalHeight;
+        if (this.duelHistory) {
+            this.duelHistory.logMessage(msg);
         } else {
-            this.logScrollContainer.y = 0;
+            console.log(`[Whelmen] ${msg}`);
         }
-        this.duelHistory.updateScrollbar();
     }
 
     // --- CARD HAND RENDERING ---
@@ -1918,63 +2186,118 @@ export class Game extends Phaser.Scene {
 
 
     updatePanelVisuals(isAI, spell) {
+        const panelW = this.spellPanelW || 396;
+        const panelH = this.spellPanelH || 198;
         const titleObj = isAI ? this.incomingSpellTitle : this.primedSpellTitle;
         const comboObj = isAI ? this.incomingSpellCombo : this.primedSpellCombo;
         const descObj = isAI ? this.incomingSpellDesc : this.primedSpellDesc;
         const advObj = isAI ? this.incomingSpellAdvantage : this.primedSpellAdvantage;
         const bgObj = isAI ? this.incomingSpellBg : this.primedSpellBg;
         const panelObj = isAI ? this.incomingSpellPanel : this.primedSpellPanel;
-        
-        const cycle = this.cycleElements[this.cycleIndex];
-        let isEmp = this.synergy.calculateSynergy(spell, cycle);
-        
-        const colors = ELEMENT_COLORS;
-        const colorHex = colors[spell.element] || 0x4a4a4a;
-
         const iconObj = isAI ? this.incomingSpellIcon : this.primedSpellIcon;
+        const pipObjs = isAI ? this.incomingSpellPips : this.primedSpellPips;
+
+        if (!isAI) this.currentPrimedSpell = spell;
+
+        const cycle = this.cycleElements[this.cycleIndex];
+        const isEmp = this.synergy.calculateSynergy(spell, cycle);
+        const colorHex = ELEMENT_COLORS[spell.element] || 0xa67032;
 
         if (spell.element === 'n/a' || !spell.element) {
             iconObj.setVisible(false);
         } else {
             iconObj.setVisible(true);
-            iconObj.setTexture(`icon_${spell.element}`);
+            iconObj.setTexture(`icon_${spell.element}`).setDisplaySize(108, 108);
         }
-        
-        titleObj.setText(`${spell.name.toUpperCase()}`);
+
+        titleObj.setText(spell.name.toUpperCase());
         titleObj.setColor(
-            spell.element === 'fire' ? '#df1b2d' :
-            spell.element === 'earth' ? '#a67032' :
-            spell.element === 'water' ? '#1084e9' :
-            spell.element === 'air' ? '#bf8cff' : '#a0a0b0'
+            spell.element === 'fire' ? '#ff645c' :
+            spell.element === 'earth' ? '#e5b064' :
+            spell.element === 'water' ? '#5cb8ff' :
+            spell.element === 'air' ? '#d4b3ff' : '#f4ebd8'
         );
 
-        let comboStr = '';
-        for (const key in SPELLS) {
-            if (SPELLS[key].name === spell.name) {
-                comboStr = key.split(',').map(el => el.toUpperCase()).join(' + ');
-                break;
-            }
+        const comboArr = spell.combo || [];
+        if (pipObjs) {
+            pipObjs.forEach((pip, i) => {
+                if (i < comboArr.length) {
+                    pip.setTexture(`icon_${comboArr[i]}`).setDisplaySize(19, 19).setVisible(true);
+                } else {
+                    pip.setVisible(false);
+                }
+            });
         }
-        comboObj.setText(`PRIMED COMBO: ${comboStr}`);
+        const comboOffsetX = comboArr.length > 0 ? 22 + comboArr.length * 24 : 18;
+        comboObj.setPosition(comboOffsetX, 46);
+        comboObj.setText(comboArr.map(el => el.toUpperCase()).join(' · '));
 
         descObj.setText(spell.desc);
 
         if (isEmp) {
-            advObj.setText('⚡ SYNERGY ACTIVE');
-            advObj.setColor('#a67032');
+            advObj.setText('✦ SYNERGY EMPOWERED');
+            advObj.setColor('#ffdd77');
             advObj.setVisible(true);
         } else {
-            advObj.setText('⚪ NO SYNERGY');
-            advObj.setColor('#a0a0b0');
+            advObj.setText('✧ STANDARD CAST');
+            advObj.setColor('#9c8c78');
             advObj.setVisible(true);
         }
 
+        const isHovered = !isAI && this.primedSpellHovered;
+        const frameColor = isAI ? 0xdf1b2d : (isEmp || isHovered ? 0xd4af37 : colorHex);
+
         bgObj.clear();
-        bgObj.fillStyle(0x090518, 0.95);
-        bgObj.lineStyle(2, colorHex, 0.9);
-        bgObj.fillRoundedRect(0, 0, 264, 132, 10);
-        bgObj.strokeRoundedRect(0, 0, 264, 132, 10);
-        
+        // Dark oak/leather grimoire card fill
+        bgObj.fillStyle(isHovered ? 0x2b1d14 : 0x1e140e, 0.96);
+        bgObj.fillRoundedRect(0, 0, panelW, panelH, 10);
+
+        // Inner accent border + bold hand-inked outer border
+        bgObj.lineStyle(4, 0x161010, 1);
+        bgObj.strokeRoundedRect(0, 0, panelW, panelH, 10);
+        bgObj.lineStyle(isEmp || isHovered ? 2 : 1.5, frameColor, 0.92);
+        bgObj.strokeRoundedRect(5, 5, panelW - 10, panelH - 10, 7);
+
+        // Corner brass studs
+        const studColor = isAI ? 0xdf1b2d : 0xd4af37;
+        bgObj.fillStyle(studColor, 0.9);
+        bgObj.fillCircle(10, 10, 2.2);
+        bgObj.fillCircle(panelW - 10, 10, 2.2);
+        bgObj.fillCircle(10, panelH - 10, 2.2);
+        bgObj.fillCircle(panelW - 10, panelH - 10, 2.2);
+
+        // Inked backing rings under elemental combo pips
+        comboArr.forEach((_, i) => {
+            bgObj.fillStyle(0x120c08, 0.9);
+            bgObj.fillCircle(28 + i * 24, 54, 11);
+            bgObj.lineStyle(1.5, 0x161010, 1);
+            bgObj.strokeCircle(28 + i * 24, 54, 11);
+        });
+
+        // Subtle divider line under header
+        bgObj.lineStyle(1, 0xd4af37, 0.25);
+        bgObj.lineBetween(16, 68, panelW - 16, 68);
+
+        // Tactile CAST footer bar on primedSpellPanel
+        if (!isAI && this.primedSpellCastCta) {
+            const isReaction = (this.phase === 'reaction' || this.phase === 'reaction_request_active');
+            const canCast = isReaction
+                ? (this.selectedBoardMana.length > 0 && this.selectedBoardMana.length <= 3)
+                : (this.phase === 'action' && !this.spellCastThisTurn && this.selectedBoardMana.length > 0);
+
+            if (canCast) {
+                bgObj.fillStyle(isHovered ? 0xd4af37 : 0x382515, isHovered ? 0.35 : 0.95);
+                bgObj.fillRoundedRect(14, panelH - 38, panelW - 28, 28, 6);
+                bgObj.lineStyle(1.5, isHovered ? 0xffdd77 : 0xd4af37, 0.95);
+                bgObj.strokeRoundedRect(14, panelH - 38, panelW - 28, 28, 6);
+                this.primedSpellCastCta.setText(isReaction ? '✦ CLICK TO CAST REACTION ✦' : '✦ CLICK TO CAST SPELL ✦');
+                this.primedSpellCastCta.setColor(isHovered ? '#ffffff' : '#ffdd77');
+                this.primedSpellCastCta.setVisible(true);
+            } else {
+                this.primedSpellCastCta.setVisible(false);
+            }
+        }
+
         panelObj.setVisible(true);
     }
 
@@ -1990,14 +2313,15 @@ export class Game extends Phaser.Scene {
         }
 
         if (this.selectedBoardMana.length === 0) {
+            this.currentPrimedSpell = null;
             this.primedSpellPanel.setVisible(false);
             return;
         }
 
         const elements = this.selectedBoardMana.map(idx => this.player.board[idx]);
         const spell = getSpellFromCombo(elements);
-        const panelW = 264;
-        const panelH = 132;
+        const panelW = this.spellPanelW || 396;
+        const panelH = this.spellPanelH || 198;
         
         this.primedSpellBg.clear();
         this.primedSpellPanel.setVisible(true);
@@ -2005,17 +2329,23 @@ export class Game extends Phaser.Scene {
         if (spell) {
             this.updatePanelVisuals(false, spell);
         } else {
+            this.currentPrimedSpell = null;
             this.primedSpellIcon.setVisible(false);
+            if (this.primedSpellPips) this.primedSpellPips.forEach(p => p.setVisible(false));
+            if (this.primedSpellCastCta) this.primedSpellCastCta.setVisible(false);
             this.primedSpellTitle.setText('INVALID COMBO');
-            this.primedSpellTitle.setColor('#df1b2d');
+            this.primedSpellTitle.setColor('#ff645c');
+            this.primedSpellCombo.setPosition(18, 46);
             this.primedSpellCombo.setText('FORMULA UNKNOWN');
-            this.primedSpellDesc.setText('Select valid elemental cards on your board to prime a spell.');
+            this.primedSpellDesc.setText('Select up to 3 elemental mana cards on your board to prime a spell.');
             this.primedSpellAdvantage.setVisible(false);
 
-            this.primedSpellBg.fillStyle(0x090518, 0.95);
-            this.primedSpellBg.lineStyle(2, 0xdf1b2d, 0.6);
+            this.primedSpellBg.fillStyle(0x1e140e, 0.96);
             this.primedSpellBg.fillRoundedRect(0, 0, panelW, panelH, 10);
+            this.primedSpellBg.lineStyle(4, 0x161010, 1);
             this.primedSpellBg.strokeRoundedRect(0, 0, panelW, panelH, 10);
+            this.primedSpellBg.lineStyle(1.5, 0xdf1b2d, 0.85);
+            this.primedSpellBg.strokeRoundedRect(5, 5, panelW - 10, panelH - 10, 7);
         }
     }
 

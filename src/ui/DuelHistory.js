@@ -5,6 +5,7 @@ export class DuelHistory {
     }
 
     setVisible(visible) {
+        if (this.titleBg) this.titleBg.setVisible(visible);
         if (this.titleText) this.titleText.setVisible(visible);
         if (this.scene.logContainer) this.scene.logContainer.setVisible(visible);
     }
@@ -12,36 +13,57 @@ export class DuelHistory {
 
 
     drawActionLog() {
-        const w = this.scene.scale.width;
         const h = this.scene.scale.height;
-        this.titleText = this.scene.add.text(10, h - 225, 'DUEL HISTORY:', {
-            fontFamily: '"Inter", sans-serif',
-            fontSize: '13px',
-            fontWeight: '600',
-            color: '#ffffff',
-            letterSpacing: 1
-        });
+        const boxX = 12;
+        const boxY = h - 208;
+        const boxW = 356;
+        const boxH = 196;
+        this.boxBounds = { x: boxX, y: boxY, w: boxW, h: boxH };
+
+        // Chronicle header tab
+        this.titleBg = this.scene.add.graphics();
+        this.titleBg.fillStyle(0x241811, 0.96);
+        this.titleBg.fillRoundedRect(boxX + 8, boxY - 26, 152, 26, { tl: 6, tr: 6, bl: 0, br: 0 });
+        this.titleBg.lineStyle(2.5, 0x161010, 1);
+        this.titleBg.strokeRoundedRect(boxX + 8, boxY - 26, 152, 26, { tl: 6, tr: 6, bl: 0, br: 0 });
+        this.titleBg.lineStyle(1, 0xd4af37, 0.7);
+        this.titleBg.strokeRoundedRect(boxX + 11, boxY - 23, 146, 22, { tl: 4, tr: 4, bl: 0, br: 0 });
+
+        this.titleText = this.scene.add.text(boxX + 84, boxY - 13, 'CHRONICLE', {
+            fontFamily: '"Cinzel", serif',
+            fontSize: '12px',
+            fontWeight: '800',
+            color: '#ffdd77',
+            letterSpacing: 1.8
+        }).setOrigin(0.5);
 
         this.scene.allLogTextLines = [];
-        this.scene.logContainer = this.scene.add.container(0, h - 200);
+        this.scene.logContainer = this.scene.add.container(boxX, boxY);
 
-        // Drawer backing
+        // Inked leatherbound chronicle ledger backing
         const logBg = this.scene.add.graphics();
-        logBg.fillStyle(0x1a1410, 0.8);
-        logBg.lineStyle(1, 0x4a4a4a, 0.25);
-        logBg.fillRoundedRect(0, 0, 360, 200, 8);
-        logBg.strokeRoundedRect(0, 0, 360, 200, 8);
+        logBg.fillStyle(0x1c130d, 0.93);
+        logBg.fillRoundedRect(0, 0, boxW, boxH, 8);
+        logBg.lineStyle(3.5, 0x161010, 1);
+        logBg.strokeRoundedRect(0, 0, boxW, boxH, 8);
+        logBg.lineStyle(1.2, 0xd4af37, 0.72);
+        logBg.strokeRoundedRect(4, 4, boxW - 8, boxH - 8, 6);
+        // Brass corner studs
+        logBg.fillStyle(0xd4af37, 0.85);
+        logBg.fillCircle(9, 9, 1.8);
+        logBg.fillCircle(boxW - 9, 9, 1.8);
+        logBg.fillCircle(9, boxH - 9, 1.8);
+        logBg.fillCircle(boxW - 9, boxH - 9, 1.8);
         this.scene.logContainer.add(logBg);
 
         // Scrolling container for log lines
         this.scene.logScrollContainer = this.scene.add.container(0, 0);
         this.scene.logContainer.add(this.scene.logScrollContainer);
 
-        // Mask to restrict visible area to the inside of the history box
-        // Viewport bounds: X = 60 + 8, Y = h - 200 + 10, Width = 224, Height = 180
+        // Mask to restrict visible area to the inside of the chronicle box
         const maskShape = this.scene.make.graphics();
         maskShape.fillStyle(0xffffff);
-        maskShape.fillRoundedRect(8, h - 190, 344, 180, 8);
+        maskShape.fillRoundedRect(boxX + 10, boxY + 10, boxW - 26, boxH - 20, 6);
         const mask = maskShape.createGeometryMask();
         this.scene.logScrollContainer.setMask(mask);
 
@@ -55,35 +77,29 @@ export class DuelHistory {
         this.scene.dragStartY = 0;
         this.scene.dragStartScrollY = 0;
 
-        // Mouse wheel scrolling bounds checking
+        // Mouse wheel scrolling (using actual bottom-left box bounds)
         this.scene.input.on('wheel', (pointer, gameObjects, deltaX, deltaY, deltaZ) => {
-            const w = this.scene.scale.width;
-            const relativeX = pointer.x - (w - 370);
-            const relativeY = pointer.y - 50;
-            // Check if pointer is inside the history box
-            if (relativeX >= 0 && relativeX <= 360 && relativeY >= 0 && relativeY <= 200) {
+            const relativeX = pointer.x - boxX;
+            const relativeY = pointer.y - boxY;
+            if (relativeX >= 0 && relativeX <= boxW && relativeY >= 0 && relativeY <= boxH) {
                 this.scrollDuelHistory(deltaY);
             }
         });
 
         this.scene.input.on('pointerdown', (pointer) => {
-            const w = this.scene.scale.width;
-            const relativeX = pointer.x - (w - 370);
-            const relativeY = pointer.y - 50;
+            const relativeX = pointer.x - boxX;
+            const relativeY = pointer.y - boxY;
 
-            // Check if pointer is inside the history box
-            if (relativeX >= 0 && relativeX <= 360 && relativeY >= 0 && relativeY <= 200) {
-                // If it is inside the scrollbar area (X: 320 to 338, Y: 10 to 370)
-                if (relativeX >= 340 && relativeX <= 358 && relativeY >= 10 && relativeY <= 190) {
+            if (relativeX >= 0 && relativeX <= boxW && relativeY >= 0 && relativeY <= boxH) {
+                if (relativeX >= boxW - 22 && relativeX <= boxW - 4 && relativeY >= 10 && relativeY <= boxH - 10) {
                     const totalHeight = this.getLogTotalHeight();
-                    const viewportHeight = 180;
+                    const viewportHeight = 176;
                     if (totalHeight > viewportHeight) {
                         this.scene.isDraggingScrollbar = true;
-                        const handleHeight = Math.max(30, (viewportHeight / totalHeight) * viewportHeight);
+                        const handleHeight = Math.max(26, (viewportHeight / totalHeight) * viewportHeight);
                         this.scrollHistoryByScrollbarY(relativeY, handleHeight);
                     }
                 } else {
-                    // Otherwise, it is a drag-scroll on the text area
                     this.scene.isDraggingHistory = true;
                     this.scene.dragStartY = pointer.y;
                     this.scene.dragStartScrollY = this.scene.logScrollContainer.y;
@@ -93,10 +109,10 @@ export class DuelHistory {
 
         this.scene.input.on('pointermove', (pointer) => {
             if (this.scene.isDraggingScrollbar) {
-                const relativeY = pointer.y - 50;
+                const relativeY = pointer.y - boxY;
                 const totalHeight = this.getLogTotalHeight();
-                const viewportHeight = 180;
-                const handleHeight = Math.max(30, (viewportHeight / totalHeight) * viewportHeight);
+                const viewportHeight = 176;
+                const handleHeight = Math.max(26, (viewportHeight / totalHeight) * viewportHeight);
                 this.scrollHistoryByScrollbarY(relativeY, handleHeight);
             } else if (this.scene.isDraggingHistory) {
                 const deltaY = pointer.y - this.scene.dragStartY;
@@ -128,23 +144,23 @@ export class DuelHistory {
             });
         }
 
-        // Add new
-        const color = msg.includes('VICTORY') ? '#a67032' :
-                      msg.includes('DEFEAT') ? '#df1b2d' :
-                      msg.includes('Reaction') ? '#bf8cff' :
-                      msg.includes('---') ? '#d4af37' : '#cbd5e1';
+        // Add new (warm parchment palette)
+        const color = msg.includes('VICTORY') ? '#ffdd77' :
+                      msg.includes('DEFEAT') ? '#ff645c' :
+                      msg.includes('Reaction') ? '#d4b3ff' :
+                      msg.includes('---') ? '#d4af37' : '#ece0cc';
 
-        let targetY = 15;
+        let targetY = 14;
         if (this.scene.allLogTextLines.length > 0) {
             const lastLine = this.scene.allLogTextLines[this.scene.allLogTextLines.length - 1];
             targetY = lastLine.y + lastLine.height + 6;
         }
 
-        const textLine = this.scene.add.text(12, targetY, msg, {
+        const textLine = this.scene.add.text(14, targetY, msg, {
             fontFamily: '"Inter", sans-serif',
-            fontSize: '15px',
+            fontSize: '14px',
             color: color,
-            wordWrap: { width: 325 }
+            wordWrap: { width: 314 }
         });
 
         // Make interactive for hovering spell details
@@ -202,22 +218,19 @@ export class DuelHistory {
 
 
     scrollHistoryByScrollbarY(relativeY, handleHeight) {
-        const viewportHeight = 180;
+        const viewportHeight = 176;
         const totalHeight = this.getLogTotalHeight();
+        const trackHeight = 176;
         
-        // Calculate clicked center and map it
-        // The handle travel range is from 10 to 10 + 360 - handleHeight
         const minHandleY = 10;
-        const maxHandleTravel = 360 - handleHeight;
+        const maxHandleTravel = Math.max(1, trackHeight - handleHeight);
         
-        // Clamp handle target position
         let targetHandleY = relativeY - handleHeight / 2;
         if (targetHandleY < minHandleY) targetHandleY = minHandleY;
         if (targetHandleY > minHandleY + maxHandleTravel) targetHandleY = minHandleY + maxHandleTravel;
         
-        // Map handle target position to container scroll Y
         const scrollRatio = (targetHandleY - minHandleY) / maxHandleTravel;
-        const maxScroll = viewportHeight - totalHeight; // negative number
+        const maxScroll = viewportHeight - totalHeight;
         
         this.scene.logScrollContainer.y = scrollRatio * maxScroll;
         this.updateScrollbar();
@@ -228,7 +241,7 @@ export class DuelHistory {
     scrollDuelHistoryTo(targetY) {
         if (!this.scene.logScrollContainer || !this.scene.allLogTextLines || this.scene.allLogTextLines.length === 0) return;
         
-        const viewportHeight = 180;
+        const viewportHeight = 176;
         const totalHeight = this.getLogTotalHeight();
         
         if (totalHeight <= viewportHeight) {
@@ -252,7 +265,6 @@ export class DuelHistory {
     scrollDuelHistory(deltaY) {
         if (!this.scene.logScrollContainer || !this.scene.allLogTextLines || this.scene.allLogTextLines.length === 0) return;
         
-        // Scroll by 1 line height (26px) per tick
         const scrollAmount = -Math.sign(deltaY) * 26;
         this.scrollDuelHistoryTo(this.scene.logScrollContainer.y + scrollAmount);
     }
@@ -264,27 +276,28 @@ export class DuelHistory {
         
         this.scene.logScrollbarGraphics.clear();
         
-        const viewportHeight = 180;
+        const viewportHeight = 176;
+        const trackHeight = 176;
         const totalHeight = this.getLogTotalHeight();
         
         if (totalHeight <= viewportHeight) return;
         
-        const handleHeight = Math.max(30, (viewportHeight / totalHeight) * viewportHeight);
+        const handleHeight = Math.max(26, (viewportHeight / totalHeight) * trackHeight);
         const maxScroll = viewportHeight - totalHeight;
         const scrollRatio = maxScroll === 0 ? 0 : (this.scene.logScrollContainer.y / maxScroll);
         
-        const maxHandleTravel = 360 - handleHeight;
+        const maxHandleTravel = Math.max(1, trackHeight - handleHeight);
         const handleY = 10 + scrollRatio * maxHandleTravel;
         
-        // Draw track with a subtle, premium glassmorphic border/fill (height 360)
-        this.scene.logScrollbarGraphics.fillStyle(0xffffff, 0.04);
-        this.scene.logScrollbarGraphics.fillRoundedRect(328, 10, 6, 360, 3);
+        // Recessed track inside the 196px tall ledger box
+        this.scene.logScrollbarGraphics.fillStyle(0x120c08, 0.75);
+        this.scene.logScrollbarGraphics.fillRoundedRect(338, 10, 7, trackHeight, 3);
         
-        // Draw glowing aesthetic scroll handle
-        this.scene.logScrollbarGraphics.fillStyle(0x7c3aed, 0.7); // vibrant purple
-        this.scene.logScrollbarGraphics.lineStyle(1, 0xa78bfa, 0.95); // glowing border
-        this.scene.logScrollbarGraphics.fillRoundedRect(328, handleY, 6, handleHeight, 3);
-        this.scene.logScrollbarGraphics.strokeRoundedRect(328, handleY, 6, handleHeight, 3);
+        // Burnished brass scroll handle
+        this.scene.logScrollbarGraphics.fillStyle(0xd4af37, 0.85);
+        this.scene.logScrollbarGraphics.lineStyle(1, 0x161010, 1);
+        this.scene.logScrollbarGraphics.fillRoundedRect(338, handleY, 7, handleHeight, 3);
+        this.scene.logScrollbarGraphics.strokeRoundedRect(338, handleY, 7, handleHeight, 3);
     }
 
 }
