@@ -23,7 +23,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800&family=Inter:wght@300;400;600;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./src/styles.css?v=1.2.43">
+    <link rel="stylesheet" href="./src/styles.css?v=1.2.67">
 </head>
 <body>
     <div id="rotate-overlay" class="overlay">
@@ -61,19 +61,19 @@
             <button class="menu-btn" id="btn-lobby-choice-back" style="width: min(60vw, 250px);">← BACK</button>
         </div>
         <div class="menu-buttons" id="view-lobby-create" style="display: none; width: 100%; align-items: center;">
-            <div id="lobby-create-status" style="font-family: 'Outfit', sans-serif; font-size: clamp(16px, 4vw, 20px); color: #00e5ff; margin-bottom: 10px; text-align: center;">Creating lobby...</div>
-            <div id="lobby-create-code" style="font-family: 'Outfit', sans-serif; font-size: clamp(28px, 8vw, 56px); white-space: nowrap; font-weight: bold; color: #ffffff; letter-spacing: 2px; margin-bottom: 15px; text-shadow: 0 4px 10px rgba(0,0,0,0.5); text-align: center; display: none;"></div>
-            <div id="lobby-players-list" style="font-family: 'Outfit', sans-serif; font-size: 20px; color: #ffffff; margin-bottom: 15px; text-align: center;"></div>
-            <button class="menu-btn" id="btn-lobby-start" style="display: none; padding: 16px 40px; font-size: 24px; margin-bottom: 20px; width: min(80vw, 360px); background: #00e676; color: #000;">START GAME</button>
-            <div id="lobby-create-qr" style="display: none; justify-content: center; align-items: center; width: clamp(120px, 35vw, 150px); height: clamp(120px, 35vw, 150px); background: white; padding: 10px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); margin-bottom: 10px;"></div>
-            <div id="lobby-create-url" style="font-family: 'Inter', sans-serif; font-size: clamp(10px, 2.5vw, 12px); color: #a0a0b0; text-align: center; max-width: 90vw; word-wrap: break-word; margin-bottom: 15px; display: none;"></div>
-            <div style="font-family: 'Inter', sans-serif; font-size: clamp(12px, 3vw, 14px); color: #a0a0b0; text-align: center; margin-bottom: 15px;">Share the code or QR with your opponent</div>
+            <div id="lobby-create-status" style="font-family: 'Cinzel', serif; font-size: clamp(16px, 4vw, 20px); font-weight: 700; color: #241811; margin-bottom: 10px; text-align: center;">Creating lobby...</div>
+            <div id="lobby-create-code" style="font-family: 'Cinzel', serif; font-size: clamp(28px, 8vw, 52px); white-space: nowrap; font-weight: 800; color: #ffdd77; background: rgba(30, 20, 14, 0.94); border: 3px solid #161010; box-shadow: inset 0 0 0 1.5px #d4af37; border-radius: 8px; padding: 8px 24px; letter-spacing: 3px; margin-bottom: 15px; text-shadow: 0 2px 0 #161010; text-align: center; display: none;"></div>
+            <div id="lobby-players-list" style="font-family: 'Cinzel', serif; font-size: 18px; font-weight: 700; color: #1e140e; margin-bottom: 15px; text-align: center;"></div>
+            <button class="menu-btn" id="btn-lobby-start" style="display: none; padding: 16px 40px; font-size: 22px; margin-bottom: 20px; width: min(80vw, 360px); background: #3b2714; color: #ffdd77;">START GAME</button>
+            <div id="lobby-create-qr" style="display: none; justify-content: center; align-items: center; width: clamp(120px, 35vw, 150px); height: clamp(120px, 35vw, 150px); background: #fdf8ee; padding: 10px; border: 3px solid #161010; border-radius: 10px; box-shadow: 0 0 0 2px #d4af37, 0 6px 18px rgba(0,0,0,0.4); margin-bottom: 10px;"></div>
+            <div id="lobby-create-url" style="font-family: 'Inter', sans-serif; font-size: clamp(10px, 2.5vw, 12px); color: #3a2a1d; text-align: center; max-width: 90vw; word-wrap: break-word; margin-bottom: 15px; display: none;"></div>
+            <div style="font-family: 'Inter', sans-serif; font-size: clamp(12px, 3vw, 14px); color: #3a2a1d; text-align: center; margin-bottom: 15px;">Share the code or QR with your opponent</div>
             <button class="menu-btn" id="btn-lobby-create-back" style="width: min(60vw, 250px); padding: 12px 20px; font-size: clamp(16px, 4vw, 20px);">CANCEL</button>
         </div>
 
         <div class="menu-buttons" id="view-lobby-join" style="display: none; width: 100%; align-items: center;">
-            <div id="lobby-join-status" style="font-family: 'Outfit', sans-serif; font-size: 20px; color: #a0a0b0; margin-bottom: 20px; text-align: center;">Enter the lobby code:</div>
-            <input type="text" id="input-lobby-code" class="lobby-input" placeholder="e.g. BLAZE" style="width: min(90vw, 360px); padding: 16px; font-size: 24px; font-family: 'Outfit', sans-serif; text-align: center; text-transform: uppercase; letter-spacing: 3px; background: rgba(26, 20, 16, 0.95); color: #ffffff; border: 2px solid rgba(212, 175, 55, 0.6); border-radius: 8px; outline: none; margin-bottom: 30px; transition: border-color 0.2s;" onfocus="this.style.borderColor='#ffdd77'" onblur="this.style.borderColor='rgba(212, 175, 55, 0.6)'" />
+            <div id="lobby-join-status" style="font-family: 'Cinzel', serif; font-size: 20px; font-weight: 700; color: #241811; margin-bottom: 20px; text-align: center;">Enter the lobby code:</div>
+            <input type="text" id="input-lobby-code" class="lobby-input" placeholder="e.g. BLAZE" style="margin-bottom: 30px;" />
             <button class="menu-btn" id="btn-lobby-join-submit" style="padding: 16px 40px; font-size: 24px; margin-bottom: 40px; width: min(80vw, 360px);">JOIN DUEL</button>
             <button class="menu-btn" id="btn-lobby-join-back" style="width: min(60vw, 250px);">← BACK</button>
         </div>
@@ -195,7 +195,7 @@
                     <h3 class="tier-title">Tier 2: Elemental</h3>
                     <div class="spell-grid">
                         <div class="spell-entry"><div class="combo-dots"><div class="dot air"></div><div class="dot air"></div></div><div class="spell-name element-air">Gust</div><div class="spell-desc">Drain 2. Synergy: Constructive: 3 drain</div></div>
-                        <div class="spell-entry"><div class="combo-dots"><div class="dot water"></div><div class="dot water"></div></div><div class="spell-name element-water">Rain</div><div class="spell-desc">Draw 2. Synergy: Constructive: 3 draw</div></div>
+                        <div class="spell-entry"><div class="combo-dots"><div class="dot water"></div><div class="dot water"></div></div><div class="spell-name element-water">Splash</div><div class="spell-desc">Draw 2. Synergy: Constructive: 3 draw</div></div>
                         <div class="spell-entry"><div class="combo-dots"><div class="dot fire"></div><div class="dot fire"></div></div><div class="spell-name element-fire">Blast</div><div class="spell-desc">3 DMG. Synergy: Constructive: 5 damage</div></div>
                         <div class="spell-entry"><div class="combo-dots"><div class="dot earth"></div><div class="dot earth"></div></div><div class="spell-name element-earth">Carapace</div><div class="spell-desc">+5 Shield. Synergy: Constructive: 8 shield</div></div>
                         <div class="spell-entry"><div class="combo-dots"><div class="dot air"></div><div class="dot fire"></div></div><div class="spell-name element-neutral">Ignition</div><div class="spell-desc">1 DMG, Drain 1. Synergy: Prestructive: Next round, 2 mana can be played</div></div>
@@ -241,6 +241,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 
     <script src="./phaser.js"></script>
-    <script type="module" src="./src/main.js?v=1.2.66"></script>
+    <script type="module" src="./src/main.js?v=1.2.67"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@ import { ELEMENT_COLORS, ELEMENT_HEX, isWeakenedByCycle } from '../data/ElementC
 import { getSpellFromCombo, findSpellInMessage, SPELLS } from '../data/SpellCatalog.js';
 import { AudioSynthHelper } from '../audio/AudioSynthHelper.js';
 import { SpellEffectsPlayer } from '../effects/SpellEffectsPlayer.js?v=1.2.66';
-import { SynergySystem } from '../systems/SynergySystem.js';
+import { SynergySystem } from '../systems/SynergySystem.js?v=1.2.67';
 import { CombatSystem } from '../systems/CombatSystem.js';
 import { AIAgent } from '../systems/AIAgent.js';
 import { ContestAIAgent } from '../systems/ContestAIAgent.js';
