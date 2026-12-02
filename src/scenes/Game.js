@@ -88,11 +88,17 @@ export class Game extends Phaser.Scene {
             { key: 'water_shield', w: 720, h: 720, f: 8 },
             { key: 'typhoon', w: 800, h: 800, f: 12 },
             { key: 'ground_hit', w: 1200, h: 800, f: 8 },
-            { key: 'leaf_shield', w: 720, h: 720, f: 16 }
+            { key: 'leaf_shield', w: 720, h: 720, f: 16 },
+            // Unified hand-inked arcane cel-shaded spell VFX (4x2 grids, 512x512 frames)
+            { key: 'vfx_spark',  path: 'assets/spritesheets/vfx/vfx_spark.png',  w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_shell',  path: 'assets/spritesheets/vfx/vfx_shell.png',  w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_stream', path: 'assets/spritesheets/vfx/vfx_stream.png', w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_breeze', path: 'assets/spritesheets/vfx/vfx_breeze.png', w: 512, h: 512, f: 8, fps: 12 }
         ];
         
         this.spriteMeta.forEach(meta => {
-            this.load.spritesheet(meta.key, `assets/spritesheets/${meta.key}.png`, { frameWidth: meta.w, frameHeight: meta.h });
+            const url = meta.path || `assets/spritesheets/${meta.key}.png`;
+            this.load.spritesheet(meta.key, url, { frameWidth: meta.w, frameHeight: meta.h });
         });
     }
 
@@ -153,7 +159,7 @@ export class Game extends Phaser.Scene {
                     this.anims.create({
                         key: `anim_${meta.key}`,
                         frames: this.anims.generateFrameNumbers(meta.key, { start: 0, end: meta.f - 1 }),
-                        frameRate: 15,
+                        frameRate: meta.fps || 15,
                         repeat: isLooping ? -1 : 0,
                         hideOnComplete: !isLooping
                     });

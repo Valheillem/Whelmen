@@ -2,23 +2,22 @@
 export const SPELL_EFFECTS = {
     'Spark': {
         castAnim: { type: 'pulse', scale: 1.2, duration: 200 },
-        projectile: { animKey: 'anim_fire_arrow', size: 64, speed: 500, shape: 'sprite', flipX: true },
-        impact: { animKey: 'anim_explosion_3', screenShake: { intensity: 2, duration: 100 }, flash: 0xff2200 },
-        sound: { type: 'magic_spell_fire_01', volume: 0.2 }
+        impact: { animKey: 'anim_vfx_spark', repeat: 0, size: 280, screenShake: { intensity: 2, duration: 120 }, flash: 0xff3300 },
+        sound: { type: 'magic_spell_fire_01', volume: 0.25 }
     },
     'Shell': {
         castAnim: { type: 'pulse', scale: 1.2, duration: 200 },
-        impact: { animKey: 'anim_earth_shield', repeat: 0, size: 250 },
+        impact: { animKey: 'anim_vfx_shell', repeat: 0, size: 280 },
         sound: { type: 'shield' }
     },
     'Stream': {
         castAnim: { type: 'pulse', scale: 1.2, duration: 200 },
-        impact: { animKey: 'anim_water1', targetOverride: 'center', size: 500, offsetX: -20, offsetY: -30, timeScale: 5 },
+        impact: { animKey: 'anim_vfx_stream', repeat: 0, size: 280 },
         sound: { type: 'water' }
     },
     'Breeze': {
         castAnim: { type: 'pulse', scale: 1.2, duration: 200 },
-        impact: { animKey: 'anim_slash_2', size: 256 },
+        impact: { animKey: 'anim_vfx_breeze', repeat: 0, size: 260 },
         sound: { type: 'air' }
     },
     'Blast': {

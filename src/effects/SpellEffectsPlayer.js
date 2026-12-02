@@ -48,6 +48,9 @@ export class SpellEffectsPlayer {
         if (effect.projectile) {
             this.playProjectile(spell, effect, startX, startY, endX, endY, onComplete);
         } else {
+            if (effect.sound) {
+                this.scene.playSound(effect.sound.type, effect.sound.volume);
+            }
             this.playImpact(spell, effect, endX, endY);
             if (onComplete) onComplete();
         }
@@ -65,6 +68,9 @@ export class SpellEffectsPlayer {
         if (effect.projectile) {
             this.playProjectile(spell, effect, startX, startY, endX, endY, onComplete);
         } else {
+            if (effect.sound) {
+                this.scene.playSound(effect.sound.type, effect.sound.volume);
+            }
             this.playImpact(spell, effect, endX, endY);
             if (onComplete) onComplete();
         }
