@@ -1,7 +1,7 @@
 import { ELEMENT_COLORS, ELEMENT_HEX, isWeakenedByCycle } from '../data/ElementConstants.js';
 import { getSpellFromCombo, findSpellInMessage, SPELLS } from '../data/SpellCatalog.js';
 import { AudioSynthHelper } from '../audio/AudioSynthHelper.js';
-import { SpellEffectsPlayer } from '../effects/SpellEffectsPlayer.js?v=1.2.68';
+import { SpellEffectsPlayer } from '../effects/SpellEffectsPlayer.js?v=1.2.69';
 import { SynergySystem } from '../systems/SynergySystem.js?v=1.2.68';
 import { CombatSystem } from '../systems/CombatSystem.js?v=1.2.68';
 import { AIAgent } from '../systems/AIAgent.js';
@@ -72,25 +72,25 @@ export class Game extends Phaser.Scene {
         // Preload Audio SFX
         this.load.audio('magic_spell_fire_01', 'assets/SFX/magic_spell_fire_01.wav');
 
-        // Preload Spell Effects Spritesheets
+        // Preload Unified Hand-Inked Arcane Cel-Shaded Spell VFX Spritesheets (4x2 grids, 512x512 frames)
         this.spriteMeta = [
-            // Remaining legacy prototype sheets (to be replaced in Batches 2-5)
-            { key: 'flame', w: 640, h: 640, f: 12 },
-            { key: 'magic2', w: 496, h: 496, f: 6 },
-            { key: 'slash_7', w: 496, h: 496, f: 10 },
-            { key: 'water_shield', w: 720, h: 720, f: 8 },
-            { key: 'ground_hit', w: 1200, h: 800, f: 8 },
-            { key: 'leaf_shield', w: 720, h: 720, f: 16 },
-            // Unified hand-inked arcane cel-shaded spell VFX (4x2 grids, 512x512 frames)
-            { key: 'vfx_spark',    path: 'assets/spritesheets/vfx/vfx_spark.png?v=1.2.64',    w: 512, h: 512, f: 8, fps: 12 },
-            { key: 'vfx_shell',    path: 'assets/spritesheets/vfx/vfx_shell.png?v=1.2.64',    w: 512, h: 512, f: 8, fps: 12 },
-            { key: 'vfx_stream',   path: 'assets/spritesheets/vfx/vfx_stream.png?v=1.2.64',   w: 512, h: 512, f: 8, fps: 12 },
-            { key: 'vfx_breeze',   path: 'assets/spritesheets/vfx/vfx_breeze.png?v=1.2.64',   w: 512, h: 512, f: 8, fps: 12 },
-            { key: 'vfx_blast',    path: 'assets/spritesheets/vfx/vfx_blast.png?v=1.2.64',    w: 512, h: 512, f: 8, fps: 12 },
-            { key: 'vfx_carapace', path: 'assets/spritesheets/vfx/vfx_carapace.png?v=1.2.64', w: 512, h: 512, f: 8, fps: 12 },
-            { key: 'vfx_splash',   path: 'assets/spritesheets/vfx/vfx_splash.png?v=1.2.64',   w: 512, h: 512, f: 8, fps: 12 },
-            { key: 'vfx_gust',     path: 'assets/spritesheets/vfx/vfx_gust.png?v=1.2.64',     w: 512, h: 512, f: 8, fps: 12 },
-            { key: 'vfx_typhoon',  path: 'assets/spritesheets/vfx/vfx_typhoon.png?v=1.2.64',  w: 512, h: 512, f: 8, fps: 12 }
+            // Tier 1: Pure 1-Mana (4)
+            { key: 'vfx_spark',    path: 'assets/spritesheets/vfx/vfx_spark.png?v=1.2.69',    w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_shell',    path: 'assets/spritesheets/vfx/vfx_shell.png?v=1.2.69',    w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_stream',   path: 'assets/spritesheets/vfx/vfx_stream.png?v=1.2.69',   w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_breeze',   path: 'assets/spritesheets/vfx/vfx_breeze.png?v=1.2.69',   w: 512, h: 512, f: 8, fps: 12 },
+            // Tier 2: Pure 2-Mana (4)
+            { key: 'vfx_blast',    path: 'assets/spritesheets/vfx/vfx_blast.png?v=1.2.69',    w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_carapace', path: 'assets/spritesheets/vfx/vfx_carapace.png?v=1.2.69', w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_splash',   path: 'assets/spritesheets/vfx/vfx_splash.png?v=1.2.69',   w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_gust',     path: 'assets/spritesheets/vfx/vfx_gust.png?v=1.2.69',     w: 512, h: 512, f: 8, fps: 12 },
+            // Tier 2: Prestructive 2-Mana (6)
+            { key: 'vfx_ignition', path: 'assets/spritesheets/vfx/vfx_ignition.png?v=1.2.69', w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_haze',     path: 'assets/spritesheets/vfx/vfx_haze.png?v=1.2.69',     w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_quake',    path: 'assets/spritesheets/vfx/vfx_quake.png?v=1.2.69',    w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_dust',     path: 'assets/spritesheets/vfx/vfx_dust.png?v=1.2.69',     w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_typhoon',  path: 'assets/spritesheets/vfx/vfx_typhoon.png?v=1.2.69',  w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_enrich',   path: 'assets/spritesheets/vfx/vfx_enrich.png?v=1.2.69',   w: 512, h: 512, f: 8, fps: 12 }
         ];
         
         this.spriteMeta.forEach(meta => {

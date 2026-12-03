@@ -42,28 +42,22 @@ export const SPELL_EFFECTS = {
     },
     'Ignition': {
         castAnim: { type: 'pulse', scale: 1.2, duration: 200 },
-        impact: { animKey: 'anim_flame', targetOverride: 'center', size: 400, offsetY: -140 },
+        impact: { animKey: 'anim_vfx_ignition', targetOverride: 'center', repeat: 0, size: 420 },
         sound: { type: 'fire' }
     },
     'Haze': {
         castAnim: { type: 'pulse', scale: 1.2, duration: 200 },
-        impact: [
-            { animKey: 'anim_magic2', targetOverride: 'center', size: 300, alpha: 0.6, offsetX: -120, offsetY: -80, timeScale: 0.6 },
-            { animKey: 'anim_magic2', targetOverride: 'center', size: 350, alpha: 0.7, offsetX: 80, offsetY: 40, timeScale: 0.7 },
-            { animKey: 'anim_magic2', targetOverride: 'center', size: 250, alpha: 0.5, offsetX: -40, offsetY: 120, timeScale: 0.5 },
-            { animKey: 'anim_magic2', targetOverride: 'center', size: 400, alpha: 0.8, offsetX: 120, offsetY: -120, timeScale: 0.8 },
-            { animKey: 'anim_magic2', targetOverride: 'center', size: 500, alpha: 0.6, offsetX: 0, offsetY: 0, timeScale: 0.5 }
-        ],
-        sound: { type: 'air' }
+        impact: { animKey: 'anim_vfx_haze', targetOverride: 'center', repeat: 0, size: 420 },
+        sound: { type: 'water' }
     },
     'Quake': {
         castAnim: { type: 'pulse', scale: 1.2, duration: 200 },
-        impact: { animKey: 'anim_ground_hit', targetOverride: 'center', size: 800, timeScale: 0.5, screenShake: { intensity: 4, duration: 250 } },
+        impact: { animKey: 'anim_vfx_quake', targetOverride: 'center', repeat: 0, size: 440, screenShake: { intensity: 4, duration: 220 } },
         sound: { type: 'earth' }
     },
     'Dust': {
         castAnim: { type: 'pulse', scale: 1.2, duration: 200 },
-        impact: { animKey: 'anim_slash_7', targetOverride: 'center', size: 500, offsetY: -100 },
+        impact: { animKey: 'anim_vfx_dust', targetOverride: 'center', repeat: 0, size: 420 },
         sound: { type: 'earth' }
     },
     'Typhoon': {
@@ -73,10 +67,7 @@ export const SPELL_EFFECTS = {
     },
     'Enrich': {
         castAnim: { type: 'pulse', scale: 1.2, duration: 200 },
-        impact: [
-            { animKey: 'anim_leaf_shield', targetOverride: 'center', size: 440, repeat: 0 },
-            { animKey: 'anim_water_shield', targetOverride: 'center', size: 440, repeat: 0, timeScale: 0.5 }
-        ],
+        impact: { animKey: 'anim_vfx_enrich', targetOverride: 'center', repeat: 0, size: 420 },
         sound: { type: 'water' }
     }
 };

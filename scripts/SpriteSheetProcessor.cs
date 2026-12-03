@@ -106,7 +106,7 @@ public static class SpriteSheetProcessor
             Marshal.Copy(pixels, 0, bd.Scan0, bytes);
             src.UnlockBits(bd);
 
-            // 3. Measure bounding boxes of all cells
+            // 3. Measure bounding boxes of all cells (with smart gutter detection per row)
             double cellWf = (double)w / cols;
             double cellHf = (double)h / rows;
             int totalFrames = cols * rows;
@@ -120,49 +120,109 @@ public static class SpriteSheetProcessor
             Marshal.Copy(bd.Scan0, pixels, 0, bytes);
             src.UnlockBits(bd);
 
-            for (int f = 0; f < totalFrames; f++)
+            // Find cleanest horizontal row dividers within +-10% of nominal row boundaries
+            int[] rowCuts = new int[rows + 1];
+            rowCuts[0] = 0;
+            rowCuts[rows] = h;
+            int maxRowShift = (int)Math.Round(cellHf * 0.10);
+            for (int r = 1; r < rows; r++)
             {
-                int col = f % cols;
-                int row = f / cols;
-                int cx0 = (int)Math.Round(col * cellWf);
-                int cy0 = (int)Math.Round(row * cellHf);
-                int cx1 = (int)Math.Round((col + 1) * cellWf);
-                int cy1 = (int)Math.Round((row + 1) * cellHf);
-                cellRects[f] = new Rectangle(cx0, cy0, cx1 - cx0, cy1 - cy0);
-
-                int margin = 2;
-                int minX = cx1, minY = cy1, maxX = cx0, maxY = cy0;
-                bool found = false;
-
-                for (int y = cy0 + margin; y < cy1 - margin; y++)
+                int nominal = (int)Math.Round(r * cellHf);
+                int bestY = nominal;
+                int bestScore = int.MaxValue;
+                for (int y = Math.Max(1, nominal - maxRowShift); y <= Math.Min(h - 2, nominal + maxRowShift); y++)
                 {
                     int rowOff = y * bd.Stride;
-                    for (int x = cx0 + margin; x < cx1 - margin; x++)
+                    int opaqueCount = 0;
+                    for (int x = 0; x < w; x++)
                     {
-                        byte alpha = pixels[rowOff + x * 4 + 3];
-                        if (alpha > 20)
-                        {
-                            if (x < minX) minX = x;
-                            if (x > maxX) maxX = x;
-                            if (y < minY) minY = y;
-                            if (y > maxY) maxY = y;
-                            found = true;
-                        }
+                        if (pixels[rowOff + x * 4 + 3] > 20) opaqueCount++;
+                    }
+                    int distPenalty = Math.Abs(y - nominal);
+                    int score = opaqueCount * 1000 + distPenalty;
+                    if (score < bestScore)
+                    {
+                        bestScore = score;
+                        bestY = y;
                     }
                 }
+                rowCuts[r] = bestY;
+            }
 
-                if (found)
+            // For each row independently, find cleanest vertical column dividers within +-14% of nominal
+            int maxColShift = (int)Math.Round(cellWf * 0.14);
+            for (int r = 0; r < rows; r++)
+            {
+                int cy0 = rowCuts[r];
+                int cy1 = rowCuts[r + 1];
+                int[] colCuts = new int[cols + 1];
+                colCuts[0] = 0;
+                colCuts[cols] = w;
+
+                for (int c = 1; c < cols; c++)
                 {
-                    contentRects[f] = new Rectangle(minX, minY, maxX - minX + 1, maxY - minY + 1);
-                    if (contentRects[f].Width > maxContentW) maxContentW = contentRects[f].Width;
-                    if (contentRects[f].Height > maxContentH) maxContentH = contentRects[f].Height;
-                    Console.WriteLine(string.Format("  Frame {0}: bbox=({1},{2}) {3}x{4} in cell {5}x{6}",
-                        f + 1, minX - cx0, minY - cy0, contentRects[f].Width, contentRects[f].Height, cellRects[f].Width, cellRects[f].Height));
+                    int nominal = (int)Math.Round(c * cellWf);
+                    int bestX = nominal;
+                    int bestScore = int.MaxValue;
+                    for (int x = Math.Max(1, nominal - maxColShift); x <= Math.Min(w - 2, nominal + maxColShift); x++)
+                    {
+                        int opaqueCount = 0;
+                        for (int y = cy0; y < cy1; y++)
+                        {
+                            if (pixels[y * bd.Stride + x * 4 + 3] > 20) opaqueCount++;
+                        }
+                        int distPenalty = Math.Abs(x - nominal);
+                        int score = opaqueCount * 1000 + distPenalty;
+                        if (score < bestScore)
+                        {
+                            bestScore = score;
+                            bestX = x;
+                        }
+                    }
+                    colCuts[c] = bestX;
                 }
-                else
+
+                for (int c = 0; c < cols; c++)
                 {
-                    contentRects[f] = Rectangle.Empty;
-                    Console.WriteLine(string.Format("  Frame {0}: EMPTY", f + 1));
+                    int f = r * cols + c;
+                    int cx0 = colCuts[c];
+                    int cx1 = colCuts[c + 1];
+                    cellRects[f] = new Rectangle(cx0, cy0, cx1 - cx0, cy1 - cy0);
+
+                    int margin = 1;
+                    int minX = cx1, minY = cy1, maxX = cx0, maxY = cy0;
+                    bool found = false;
+
+                    for (int y = cy0 + margin; y < cy1 - margin; y++)
+                    {
+                        int rowOff = y * bd.Stride;
+                        for (int x = cx0 + margin; x < cx1 - margin; x++)
+                        {
+                            byte alpha = pixels[rowOff + x * 4 + 3];
+                            if (alpha > 20)
+                            {
+                                if (x < minX) minX = x;
+                                if (x > maxX) maxX = x;
+                                if (y < minY) minY = y;
+                                if (y > maxY) maxY = y;
+                                found = true;
+                            }
+                        }
+                    }
+
+                    if (found)
+                    {
+                        contentRects[f] = new Rectangle(minX, minY, maxX - minX + 1, maxY - minY + 1);
+                        if (contentRects[f].Width > maxContentW) maxContentW = contentRects[f].Width;
+                        if (contentRects[f].Height > maxContentH) maxContentH = contentRects[f].Height;
+                        Console.WriteLine(string.Format("  Frame {0}: bbox=({1},{2}) {3}x{4} in cell [{5}..{6}] ({7}x{8})",
+                            f + 1, minX - cx0, minY - cy0, contentRects[f].Width, contentRects[f].Height, cx0, cx1, cellRects[f].Width, cellRects[f].Height));
+                    }
+                    else
+                    {
+                        contentRects[f] = Rectangle.Empty;
+                        Console.WriteLine(string.Format("  Frame {0}: EMPTY", f + 1));
+                    }
                 }
             }
 
