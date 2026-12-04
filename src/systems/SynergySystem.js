@@ -22,7 +22,7 @@ export class SynergySystem {
         if (spellName === 'Spark') overrides.damage = 3;
         if (spellName === 'Shell') overrides.shield = 5;
         if (spellName === 'Gust') overrides.drain = 3;
-        if (spellName === 'Rain') overrides.draw = 3;
+        if (spellName === 'Splash') overrides.draw = 3;
         if (spellName === 'Blast') overrides.damage = 5;
         if (spellName === 'Carapace') overrides.shield = 8;
         return overrides;

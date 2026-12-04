@@ -251,12 +251,12 @@ export class Start extends Phaser.Scene {
             shareStatus.textContent = '✅ QR code updated! Scan to play on your phone.';
             shareStatus.style.color = '#a67032';
 
-            // Flash the button green briefly
-            updateQrBtn.style.background = 'rgba(0, 230, 118, 0.2)';
-            updateQrBtn.style.color = '#a67032';
+            // Flash the button gold briefly
+            updateQrBtn.style.background = 'rgba(212, 175, 55, 0.28)';
+            updateQrBtn.style.color = '#ffdd77';
             setTimeout(() => {
-                updateQrBtn.style.background = 'rgba(255, 255, 255, 0.08)';
-                updateQrBtn.style.color = '#ffffff';
+                updateQrBtn.style.background = '';
+                updateQrBtn.style.color = '';
             }, 1500);
         };
 
@@ -271,12 +271,12 @@ export class Start extends Phaser.Scene {
             if (!url) return;
             navigator.clipboard.writeText(url).then(() => {
                 copyShareBtn.innerText = 'Copied!';
-                copyShareBtn.style.background = 'rgba(0, 230, 118, 0.2)';
-                copyShareBtn.style.color = '#a67032';
+                copyShareBtn.style.background = 'rgba(212, 175, 55, 0.28)';
+                copyShareBtn.style.color = '#ffdd77';
                 setTimeout(() => {
                     copyShareBtn.innerText = 'Copy';
-                    copyShareBtn.style.background = 'rgba(255, 255, 255, 0.08)';
-                    copyShareBtn.style.color = '#ffffff';
+                    copyShareBtn.style.background = '';
+                    copyShareBtn.style.color = '';
                 }, 2000);
             });
         };

@@ -64,7 +64,7 @@ export class Lobby extends Phaser.Scene {
         const urlEl = document.getElementById('lobby-create-url');
         
         statusEl.innerText = 'Creating lobby...';
-        statusEl.style.color = '#00e5ff';
+        statusEl.style.color = '#3a2a1d';
         codeEl.style.display = 'none';
         qrEl.style.display = 'none';
         urlEl.style.display = 'none';
@@ -73,7 +73,7 @@ export class Lobby extends Phaser.Scene {
             this.lobbyCode = await createLobby(this.playerId);
 
             statusEl.innerText = 'Waiting for opponent to join...';
-            statusEl.style.color = '#00e676';
+            statusEl.style.color = '#241811';
 
             codeEl.innerText = this.lobbyCode;
             codeEl.style.display = 'block';
@@ -141,14 +141,14 @@ export class Lobby extends Phaser.Scene {
     async doJoin(code) {
         const statusEl = document.getElementById('lobby-join-status');
         statusEl.innerText = 'Joining lobby...';
-        statusEl.style.color = '#00e5ff';
+        statusEl.style.color = '#3a2a1d';
 
         try {
             this.lobbyCode = code;
             await joinLobby(code, this.playerId);
 
             statusEl.innerText = 'Joined! Waiting for host...';
-            statusEl.style.color = '#00e676';
+            statusEl.style.color = '#241811';
 
             this.unsubscribe = listenToLobby(this.lobbyCode, (lobbyData) => {
                 if (lobbyData && lobbyData.status === 'ready') {

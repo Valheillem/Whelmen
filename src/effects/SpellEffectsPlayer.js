@@ -1,4 +1,4 @@
-import { getSpellEffect } from './SpellEffectsRegistry.js';
+import { getSpellEffect } from './SpellEffectsRegistry.js?v=1.2.69';
 import { ELEMENT_COLORS } from '../data/ElementConstants.js';
 
 export class SpellEffectsPlayer {
@@ -23,7 +23,7 @@ export class SpellEffectsPlayer {
 
     playCastAnimation(spell, startX, startY, onComplete) {
         let effect = getSpellEffect(spell.name);
-        if (effect.castAnim) {
+        if (effect.castAnim && this.scene.textures.exists('magic_circle')) {
             let castSprite = this.scene.add.sprite(startX, startY, 'magic_circle').setDepth(100);
             
             // Simple generic aura pulse
@@ -48,6 +48,9 @@ export class SpellEffectsPlayer {
         if (effect.projectile) {
             this.playProjectile(spell, effect, startX, startY, endX, endY, onComplete);
         } else {
+            if (effect.sound) {
+                this.scene.playSound(effect.sound.type, effect.sound.volume);
+            }
             this.playImpact(spell, effect, endX, endY);
             if (onComplete) onComplete();
         }
@@ -65,6 +68,9 @@ export class SpellEffectsPlayer {
         if (effect.projectile) {
             this.playProjectile(spell, effect, startX, startY, endX, endY, onComplete);
         } else {
+            if (effect.sound) {
+                this.scene.playSound(effect.sound.type, effect.sound.volume);
+            }
             this.playImpact(spell, effect, endX, endY);
             if (onComplete) onComplete();
         }

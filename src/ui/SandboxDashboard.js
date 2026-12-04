@@ -262,11 +262,18 @@ export class SandboxDashboard {
                     this.scene.playSound('click');
                     this.scene.logMessage(`[Sandbox] Instant Casting: ${spell.name}!`);
                     const w = this.scene.scale.width;
-                    
-                    // Visual spell fire from player center to AI center
-                    this.scene.triggerSpellVisual(spell, w / 2 - 100, 500, w / 2 - 100, 100, () => {
-                        this.scene.combat.initiateAttack('player', 'ai', spell);
-                    });
+                    const h = this.scene.scale.height;
+                    const requiresTarget = spell.damage > 0 || spell.drain > 0;
+
+                    if (!requiresTarget) {
+                        this.scene.spellEffects.playSelfCastEffect(spell, w / 2, h - 170, () => {
+                            this.scene.combat.resolveSelfCast('player', spell);
+                        });
+                    } else {
+                        this.scene.triggerSpellCastAnimation(spell, w / 2, h - 170, () => {
+                            this.scene.combat.initiateAttack('player', 'ai', spell);
+                        });
+                    }
                 });
             });
         };
