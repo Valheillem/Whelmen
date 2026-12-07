@@ -165,13 +165,9 @@ export const SPELL_EFFECTS = {
         impact: { animKey: 'anim_vfx_aegis', targetOverride: 'center', repeat: 0, size: 440, flash: 0xd4af37 },
         sound: { type: 'shield' }
     },
-    // Temporary unified composite until bespoke vfx_cataclysm.png is generated after weekly image quota reset
     'Cataclysm': {
         castAnim: { type: 'pulse', scale: 1.2, duration: 200 },
-        impact: [
-            { animKey: 'anim_vfx_quake', targetOverride: 'center', repeat: 0, size: 460, screenShake: { intensity: 4, duration: 280 }, flash: 0xdf1b2d },
-            { animKey: 'anim_vfx_firestorm', targetOverride: 'center', repeat: 0, size: 420 }
-        ],
+        impact: { animKey: 'anim_vfx_cataclysm', targetOverride: 'center', repeat: 0, size: 460, screenShake: { intensity: 4, duration: 280 }, flash: 0xdf1b2d },
         sound: { type: 'fire' }
     }
 };
