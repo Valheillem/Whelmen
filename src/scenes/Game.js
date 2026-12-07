@@ -1,7 +1,7 @@
 import { ELEMENT_COLORS, ELEMENT_HEX, isWeakenedByCycle } from '../data/ElementConstants.js';
 import { getSpellFromCombo, findSpellInMessage, SPELLS } from '../data/SpellCatalog.js';
 import { AudioSynthHelper } from '../audio/AudioSynthHelper.js';
-import { SpellEffectsPlayer } from '../effects/SpellEffectsPlayer.js?v=1.2.69';
+import { SpellEffectsPlayer } from '../effects/SpellEffectsPlayer.js?v=1.2.71';
 import { SynergySystem } from '../systems/SynergySystem.js?v=1.2.68';
 import { CombatSystem } from '../systems/CombatSystem.js?v=1.2.68';
 import { AIAgent } from '../systems/AIAgent.js';
@@ -89,8 +89,30 @@ export class Game extends Phaser.Scene {
             { key: 'vfx_haze',     path: 'assets/spritesheets/vfx/vfx_haze.png?v=1.2.69',     w: 512, h: 512, f: 8, fps: 12 },
             { key: 'vfx_quake',    path: 'assets/spritesheets/vfx/vfx_quake.png?v=1.2.69',    w: 512, h: 512, f: 8, fps: 12 },
             { key: 'vfx_dust',     path: 'assets/spritesheets/vfx/vfx_dust.png?v=1.2.69',     w: 512, h: 512, f: 8, fps: 12 },
-            { key: 'vfx_typhoon',  path: 'assets/spritesheets/vfx/vfx_typhoon.png?v=1.2.69',  w: 512, h: 512, f: 8, fps: 12 },
-            { key: 'vfx_enrich',   path: 'assets/spritesheets/vfx/vfx_enrich.png?v=1.2.69',   w: 512, h: 512, f: 8, fps: 12 }
+            { key: 'vfx_typhoon',   path: 'assets/spritesheets/vfx/vfx_typhoon.png?v=1.2.70',   w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_enrich',    path: 'assets/spritesheets/vfx/vfx_enrich.png?v=1.2.70',    w: 512, h: 512, f: 8, fps: 12 },
+            // Tier 3: Constructive 3-Mana (4)
+            { key: 'vfx_firestorm', path: 'assets/spritesheets/vfx/vfx_firestorm.png?v=1.2.70', w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_fortress',  path: 'assets/spritesheets/vfx/vfx_fortress.png?v=1.2.70',  w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_wildfire',  path: 'assets/spritesheets/vfx/vfx_wildfire.png?v=1.2.70',  w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_quagmire',  path: 'assets/spritesheets/vfx/vfx_quagmire.png?v=1.2.70',  w: 512, h: 512, f: 8, fps: 12 },
+            // Tier 3: Destructive 3-Mana (7 of 8; Tower pending final batch)
+            { key: 'vfx_billow',    path: 'assets/spritesheets/vfx/vfx_billow.png?v=1.2.70',    w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_vaporize',  path: 'assets/spritesheets/vfx/vfx_vaporize.png?v=1.2.70',  w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_surge',     path: 'assets/spritesheets/vfx/vfx_surge.png?v=1.2.70',     w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_crucible',  path: 'assets/spritesheets/vfx/vfx_crucible.png?v=1.2.70',  w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_hurricane', path: 'assets/spritesheets/vfx/vfx_hurricane.png?v=1.2.71', w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_flood',     path: 'assets/spritesheets/vfx/vfx_flood.png?v=1.2.71',     w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_tower',     path: 'assets/spritesheets/vfx/vfx_tower.png?v=1.2.71',     w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_scour',     path: 'assets/spritesheets/vfx/vfx_scour.png?v=1.2.71',     w: 512, h: 512, f: 8, fps: 12 },
+            // Tier 3: Force Cycle & Prestructive 3-Mana
+            { key: 'vfx_tempest',   path: 'assets/spritesheets/vfx/vfx_tempest.png?v=1.2.71',   w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_pillar',    path: 'assets/spritesheets/vfx/vfx_pillar.png?v=1.2.71',    w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_blaze',     path: 'assets/spritesheets/vfx/vfx_blaze.png?v=1.2.71',     w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_deluge',    path: 'assets/spritesheets/vfx/vfx_deluge.png?v=1.2.71',    w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_mudslide',  path: 'assets/spritesheets/vfx/vfx_mudslide.png?v=1.2.71',  w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_tide',      path: 'assets/spritesheets/vfx/vfx_tide.png?v=1.2.71',      w: 512, h: 512, f: 8, fps: 12 },
+            { key: 'vfx_aegis',     path: 'assets/spritesheets/vfx/vfx_aegis.png?v=1.2.71',     w: 512, h: 512, f: 8, fps: 12 }
         ];
         
         this.spriteMeta.forEach(meta => {

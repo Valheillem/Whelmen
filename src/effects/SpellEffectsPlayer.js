@@ -1,4 +1,4 @@
-import { getSpellEffect } from './SpellEffectsRegistry.js?v=1.2.69';
+import { getSpellEffect } from './SpellEffectsRegistry.js?v=1.2.71';
 import { ELEMENT_COLORS } from '../data/ElementConstants.js';
 
 export class SpellEffectsPlayer {

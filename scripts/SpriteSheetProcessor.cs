@@ -16,7 +16,8 @@ public static class SpriteSheetProcessor
         string alignMode = "center",
         double paddingRatio = 0.08,
         string parchmentPath = "",
-        string previewPath = "")
+        string previewPath = "",
+        int cellInset = 1)
     {
         using (Bitmap srcOrig = new Bitmap(inputPath))
         using (Bitmap src = new Bitmap(srcOrig.Width, srcOrig.Height, PixelFormat.Format32bppArgb))
@@ -189,7 +190,7 @@ public static class SpriteSheetProcessor
                     int cx1 = colCuts[c + 1];
                     cellRects[f] = new Rectangle(cx0, cy0, cx1 - cx0, cy1 - cy0);
 
-                    int margin = 1;
+                    int margin = Math.Max(1, cellInset);
                     int minX = cx1, minY = cy1, maxX = cx0, maxY = cy0;
                     bool found = false;
 
